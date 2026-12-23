@@ -1,7 +1,9 @@
+using System.Collections.Generic;
 using System.Web.Mvc;
 using TradeMall.BLL;
 using TradeMall.Common;
 using TradeMall.Model;
+using TradeMall.Web.Helpers;
 
 namespace TradeMall.Web.Controllers
 {
@@ -21,14 +23,24 @@ namespace TradeMall.Web.Controllers
             else
             try
             {
-                Customer customer = CurrentCustomer;
-                string submitName = string.IsNullOrEmpty(name) && customer != null ? customer.Name : name;
-                string submitEmail = string.IsNullOrEmpty(email) && customer != null ? customer.Email : email;
-                // 仅真实购买过该商品且订单已达确认收款的客户才标记 Verified Purchase
-                bool verified = customer != null &&
-                    _orderBll.HasPurchasedProduct(customer.Id, customer.Email, productId);
-                _bll.Submit(productId, submitName, submitEmail, rating, title, content, verified);
-                TempData["Message"] = "Thank you! Your review has been submitted for moderation.";
+                string imageError;
+                List<string> imageUrls = ImageUploadHelper.SaveReviewImages(Request.Files, "images", out imageError);
+                if (imageError != null)
+                {
+                    TempData["Error"] = "Photo upload failed: " + imageError;
+                }
+                else
+                {
+                    Customer customer = CurrentCustomer;
+                    string submitName = string.IsNullOrEmpty(name) && customer != null ? customer.Name : name;
+                    string submitEmail = string.IsNullOrEmpty(email) && customer != null ? customer.Email : email;
+                    // 仅真实购买过该商品且订单已达确认收款的客户才标记 Verified Purchase
+                    bool verified = customer != null &&
+                        _orderBll.HasPurchasedProduct(customer.Id, customer.Email, productId);
+                    _bll.Submit(productId, submitName, submitEmail, rating, title, content, verified,
+                        string.Join(",", imageUrls.ToArray()));
+                    TempData["Message"] = "Thank you! Your review has been submitted for moderation.";
+                }
             }
             catch (System.Exception)
             {

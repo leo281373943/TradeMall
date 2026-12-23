@@ -14,7 +14,7 @@
     <meta name="robots" content="noindex, nofollow" />
     <title>@metaTitle</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link href="@Url.Content("~/Content/Admin.css?v=20261223o")" rel="stylesheet" type="text/css" />
+    <link href="@Url.Content("~/Content/Admin.css?v=20261223q")" rel="stylesheet" type="text/css" />
     <script src="@Url.Content("~/Scripts/admin-upload.js?v=20261223j")" type="text/javascript"></script>
     <script src="@Url.Content("~/Scripts/country-select.js?v=20261223b")" type="text/javascript"></script>
     <script src="@Url.Content("~/Scripts/admin-product-picker.js?v=20261223a")" type="text/javascript"></script>
@@ -63,6 +63,19 @@
                 toggle.onclick = function () {
                     shell.className = shell.className.indexOf('nav-open') >= 0 ? 'admin-shell' : 'admin-shell nav-open';
                 };
+            }
+            var wraps = document.querySelectorAll('.admin-nav-group-wrap');
+            for (var i = 0; i < wraps.length; i++) {
+                (function (wrap) {
+                    var btn = wrap.querySelector('.admin-nav-group');
+                    if (!btn) return;
+                    btn.onclick = function () {
+                        var isOpen = wrap.className.indexOf('open') >= 0;
+                        wrap.className = isOpen ? 'admin-nav-group-wrap' : 'admin-nav-group-wrap open';
+                        btn.className = isOpen ? 'admin-nav-group' : 'admin-nav-group expanded';
+                        btn.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
+                    };
+                })(wraps[i]);
             }
         })();
     </script>

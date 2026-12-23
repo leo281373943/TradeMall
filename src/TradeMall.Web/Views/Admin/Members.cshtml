@@ -1,6 +1,7 @@
 ﻿@using System
 @using System.Collections.Generic
 @using TradeMall.Model
+@using TradeMall.Web.Helpers
 @{
     List<MemberListItem> members = ViewData["Members"] as List<MemberListItem> ?? new List<MemberListItem>();
     int total = Convert.ToInt32(ViewData["TotalCount"]);
@@ -51,7 +52,7 @@
                 <td>@m.Id</td>
                 <td><strong>@m.Name</strong><br /><span class="muted">@m.Email</span></td>
                 <td>@if (m.IsVirtual) { <span class="badge status-3">虚拟会员</span> } else { <span class="badge status-4">真实会员</span> }</td>
-                <td>@(string.IsNullOrEmpty(m.Country) ? "-" : m.Country)</td>
+                <td>@(string.IsNullOrEmpty(m.Country) ? "-" : CountryHelper.DisplayText(m.Country))</td>
                 <td><span class="badge status-3">@(string.IsNullOrEmpty(m.LevelName) ? "普通会员" : m.LevelName)</span></td>
                 <td>@m.TotalSpent.ToString("0.00") 美元</td>
                 <td><strong>@m.PointsBalance</strong> <a href="@Url.Action("MemberPoints", "Admin", new { customerId = m.Id })" title="查看积分变动明细" style="font-size:12px;">明细</a></td>

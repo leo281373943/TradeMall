@@ -26,7 +26,7 @@
     }
     else
     {
-        using (Html.BeginForm("PublishReview", "Admin", FormMethod.Post, new { @class = "inline-form" }))
+        using (Html.BeginForm("PublishReview", "Admin", FormMethod.Post, new { @class = "inline-form", enctype = "multipart/form-data" }))
         {
             @Html.AntiForgeryToken()
             <label>虚拟会员
@@ -83,6 +83,7 @@
             </label>
             <label style="flex:1 1 220px;">标题<input type="text" name="title" placeholder="如 Great quality for resale" /></label>
             <label style="flex:1 1 100%;">评价内容<textarea name="content" rows="3" required placeholder="以英文填写真实买家口吻的使用体验，至少 5 个字符..."></textarea></label>
+            <label style="flex:1 1 100%;">评价图片（可选，最多 5 张，JPG/PNG/GIF，单张不超过 5MB）<input type="file" name="images" accept="image/jpeg,image/png,image/gif" multiple /></label>
             <input type="submit" class="btn primary btn-sm" value="发布评价" />
         }
     }
@@ -106,7 +107,18 @@
                 <td>@r.ProductName</td>
                 <td>@r.CustomerName<br /><span class="muted">@r.CustomerEmail</span></td>
                 <td><span class="rating-stars">@r.Rating ★</span></td>
-                <td><strong>@r.Title</strong><br />@r.Content</td>
+                <td><strong>@r.Title</strong><br />@r.Content
+                    @{ List<string> rImages = r.ImageUrls; }
+                    @if (rImages.Count > 0)
+                    {
+                        <div class="review-photos">
+                            @foreach (string photo in rImages)
+                            {
+                                <a href="@photo" target="_blank" rel="noopener"><img src="@photo" alt="评价图片" /></a>
+                            }
+                        </div>
+                    }
+                </td>
                 <td><span class="badge @(r.Status == 1 ? "status-4" : (r.Status == 2 ? "status-5" : "status-1"))">@reviewStatusText</span></td>
                 <td>
                     @using (Html.BeginForm("ReviewStatus", "Admin", FormMethod.Post, new { style = "display:inline;" }))

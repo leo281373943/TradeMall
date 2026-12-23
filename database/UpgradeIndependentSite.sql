@@ -47,6 +47,7 @@ CREATE TABLE dbo.ProductReviews
     Rating             INT NOT NULL,
     Title              NVARCHAR(200) NULL,
     Content            NVARCHAR(2000) NOT NULL,
+    Images             NVARCHAR(1000) NULL,
     IsVerifiedPurchase BIT NOT NULL DEFAULT(0),
     Status             INT NOT NULL DEFAULT(1),   -- 0 Pending, 1 Approved, 2 Rejected
     CreatedOn          DATETIME NOT NULL DEFAULT(GETDATE()),

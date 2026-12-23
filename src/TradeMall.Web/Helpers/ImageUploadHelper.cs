@@ -39,8 +39,11 @@ namespace TradeMall.Web.Helpers
 
         private static readonly HashSet<string> AllowedCategories = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "products", "banners", "editor", "general"
+            "products", "banners", "editor", "general", "reviews"
         };
+
+        /// <summary>单条评价最多允许上传的图片数</summary>
+        public const int MaxReviewImages = 5;
 
         public static string UploadRootVirtual
         {
@@ -154,6 +157,50 @@ namespace TradeMall.Web.Helpers
                 CreatedOn = DateTime.Now,
                 IsBuiltIn = false
             };
+        }
+
+        /// <summary>
+        /// 保存评价图片（input name="images"，支持单张或多张），逐张走扩展名 + 魔数 + GDI+ 校验；
+        /// 任一失败则删除本次已保存的图片并通过 error 返回原因，返回值为站内相对 URL 列表。
+        /// </summary>
+        public static List<string> SaveReviewImages(HttpFileCollectionBase files, string fieldName, out string error)
+        {
+            error = null;
+            List<string> urls = new List<string>();
+            if (files == null) return urls;
+            List<HttpPostedFileBase> picked = new List<HttpPostedFileBase>();
+            for (int i = 0; i < files.Count; i++)
+            {
+                string key = files.GetKey(i);
+                if (string.Equals(key, fieldName, StringComparison.OrdinalIgnoreCase))
+                    picked.Add(files[i]);
+            }
+            if (picked.Count == 0) return urls;
+            if (picked.Count > MaxReviewImages)
+            {
+                error = "评价图片最多上传 " + MaxReviewImages + " 张";
+                return urls;
+            }
+            for (int i = 0; i < picked.Count; i++)
+            {
+                HttpPostedFileBase posted = picked[i];
+                if (posted == null || posted.ContentLength <= 0) continue; // 忽略浏览器空文件控件
+                string imageError;
+                UploadedImage img = Save(posted, "reviews", out imageError);
+                if (img == null)
+                {
+                    for (int j = 0; j < urls.Count; j++)
+                    {
+                        string ignored;
+                        Delete(urls[j], out ignored);
+                    }
+                    urls.Clear();
+                    error = imageError;
+                    return urls;
+                }
+                urls.Add(img.Url);
+            }
+            return urls;
         }
 
         /// <summary>列出已上传图片（按时间倒序，支持分类与分页）</summary>

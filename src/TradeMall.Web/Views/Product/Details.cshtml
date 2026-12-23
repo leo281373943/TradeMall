@@ -211,6 +211,16 @@
             </div>
             <div class="rating-stars">@StarString(review.Rating)</div>
             <p style="margin:6px 0 0;">@review.Content</p>
+            @{ List<string> reviewImages = review.ImageUrls; }
+            @if (reviewImages.Count > 0)
+            {
+                <div class="review-photos">
+                    @foreach (string photo in reviewImages)
+                    {
+                        <a href="@photo" target="_blank" rel="noopener"><img src="@photo" alt="Customer review photo" /></a>
+                    }
+                </div>
+            }
         </div>
     }
     @if (reviews.Count == 0)
@@ -219,7 +229,7 @@
     }
 
     <h3 style="margin-top:24px;">Write a Review</h3>
-    @using (Html.BeginForm("Submit", "Review", FormMethod.Post))
+    @using (Html.BeginForm("Submit", "Review", FormMethod.Post, new { enctype = "multipart/form-data" }))
     {
         @Html.AntiForgeryToken()
         <input type="hidden" name="productId" value="@product.Id" />
@@ -237,6 +247,7 @@
         <p><label>Email (optional)</label><br /><input type="text" name="email" /></p>
         <p><label>Review Title</label><br /><input type="text" name="title" /></p>
         <p><label>Your Review</label><br /><textarea name="content" rows="4" cols="60"></textarea></p>
+        <p><label>Photos (optional, up to 5, JPG/PNG/GIF, 5MB each)</label><br /><input type="file" name="images" accept="image/jpeg,image/png,image/gif" multiple /></p>
         <p><input type="submit" class="btn primary" value="Submit Review" /></p>
     }
 </div>

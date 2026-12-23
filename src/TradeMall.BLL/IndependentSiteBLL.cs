@@ -29,6 +29,12 @@ namespace TradeMall.BLL
         /// <summary>提交评价（默认待审核，可配置自动通过）</summary>
         public int Submit(int productId, string name, string email, int rating, string title, string content, bool verified)
         {
+            return Submit(productId, name, email, rating, title, content, verified, null);
+        }
+
+        /// <summary>提交评价（含 1~5 张评价图片 URL）</summary>
+        public int Submit(int productId, string name, string email, int rating, string title, string content, bool verified, string images)
+        {
             if (productId <= 0) throw new ArgumentException("产品无效");
             if (string.IsNullOrEmpty(name) || name.Trim().Length < 2) throw new ArgumentException("请填写姓名（至少 2 个字符）");
             if (rating < 1 || rating > 5) throw new ArgumentException("请选择 1-5 星评分");
@@ -45,6 +51,7 @@ namespace TradeMall.BLL
             review.Rating = rating;
             review.Title = title == null ? string.Empty : title.Trim();
             review.Content = content.Trim();
+            review.Images = NormalizeImages(images);
             review.IsVerifiedPurchase = verified;
             review.Status = (int)ReviewStatus.Pending;
             return _dal.Add(review);
@@ -52,6 +59,12 @@ namespace TradeMall.BLL
 
         /// <summary>后台发布虚拟会员评价（直接通过审核，前台与真实评价一致展示）</summary>
         public int PublishVirtual(int productId, int customerId, int rating, string title, string content, bool verified)
+        {
+            return PublishVirtual(productId, customerId, rating, title, content, verified, null);
+        }
+
+        /// <summary>后台发布虚拟会员评价（含 1~5 张评价图片 URL）</summary>
+        public int PublishVirtual(int productId, int customerId, int rating, string title, string content, bool verified, string images)
         {
             if (productId <= 0) throw new ArgumentException("请选择商品");
             Customer customer = new CustomerDAL().GetById(customerId);
@@ -67,9 +80,35 @@ namespace TradeMall.BLL
             review.Rating = rating;
             review.Title = title == null ? string.Empty : title.Trim();
             review.Content = HtmlSanitizer.PlainText(content.Trim());
+            review.Images = NormalizeImages(images);
             review.IsVerifiedPurchase = verified;
             review.Status = (int)ReviewStatus.Approved;
             return _dal.Add(review);
+        }
+
+        /// <summary>规范化评价图片 URL：仅允许站内评价上传路径，最多 5 张，总长度不超过 1000 字符</summary>
+        private static string NormalizeImages(string images)
+        {
+            if (string.IsNullOrEmpty(images)) return null;
+            string[] parts = images.Split(new char[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+            List<string> urls = new List<string>();
+            for (int i = 0; i < parts.Length; i++)
+            {
+                string url = parts[i].Trim();
+                if (string.IsNullOrEmpty(url)) continue;
+                if (!url.StartsWith("/Content/uploads/reviews/", StringComparison.OrdinalIgnoreCase) ||
+                    url.IndexOf("..", StringComparison.Ordinal) >= 0 ||
+                    url.IndexOf('\\') >= 0 || url.IndexOf(':') >= 0 ||
+                    url.IndexOf('<') >= 0 || url.IndexOf('"') >= 0)
+                {
+                    throw new ArgumentException("评价图片地址无效");
+                }
+                urls.Add(url);
+            }
+            if (urls.Count > 5) throw new ArgumentException("评价图片最多上传 5 张");
+            string joined = string.Join(",", urls.ToArray());
+            if (joined.Length > 1000) throw new ArgumentException("评价图片过多");
+            return urls.Count > 0 ? joined : null;
         }
 
         public void SetStatus(int id, int status)

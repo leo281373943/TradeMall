@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Web.Mvc;
 using TradeMall.BLL;
 using TradeMall.Model;
+using TradeMall.Web.Helpers;
 
 namespace TradeMall.Web.Controllers
 {
@@ -55,8 +56,18 @@ namespace TradeMall.Web.Controllers
         {
             try
             {
-                _publishReviewBll.PublishVirtual(productId, customerId, rating, title, content, verified);
-                TempData["Message"] = "虚拟会员评价已发布，前台立即显示";
+                string imageError;
+                List<string> imageUrls = ImageUploadHelper.SaveReviewImages(Request.Files, "images", out imageError);
+                if (imageError != null)
+                {
+                    TempData["Error"] = "评价图片上传失败：" + imageError;
+                }
+                else
+                {
+                    _publishReviewBll.PublishVirtual(productId, customerId, rating, title, content, verified,
+                        string.Join(",", imageUrls.ToArray()));
+                    TempData["Message"] = "虚拟会员评价已发布，前台立即显示";
+                }
             }
             catch (Exception ex)
             {

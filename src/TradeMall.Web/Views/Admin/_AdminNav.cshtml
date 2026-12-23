@@ -27,125 +27,163 @@
     bool canAuditLogs = AdminPermissions.Has(perms, "auditlogs");
     bool canAdmins = AdminPermissions.Has(perms, "admins");
     bool canChangePassword = AdminPermissions.Has(perms, "changepassword");
+
+    // 二级菜单默认全部收起；仅当当前页面属于某一级菜单下的子页面时，该分组保持展开
+    string[] overviewActions = new string[] { "Index" };
+    string[] orderActions = new string[] { "Orders", "Payments", "PaymentSettings", "Reviews", "Questions", "Inquiries", "Subscribers" };
+    string[] catalogActions = new string[] { "Products", "EditProduct", "Categories", "Coupons", "Banners", "Media", "Currencies" };
+    string[] memberActions = new string[] { "Members", "MemberPoints", "MemberLevels" };
+    string[] distributorActions = new string[] { "Distributors", "CommissionRules", "EditRule", "Commissions", "Withdrawals" };
+    string[] systemActions = new string[] { "AuditLogs", "Admins", "EditAdmin", "Roles", "EditRole", "ChangePassword" };
+    bool openOverview = Array.IndexOf(overviewActions, action) >= 0;
+    bool openOrders = Array.IndexOf(orderActions, action) >= 0;
+    bool openCatalog = Array.IndexOf(catalogActions, action) >= 0;
+    bool openMembers = Array.IndexOf(memberActions, action) >= 0;
+    bool openDistributors = Array.IndexOf(distributorActions, action) >= 0;
+    bool openSystem = Array.IndexOf(systemActions, action) >= 0;
 }
 <nav class="admin-nav" aria-label="后台导航">
     @if (canDashboard)
     {
-        <div class="admin-nav-group">总览</div>
-        <a class="@(action == "Index" ? "active" : "")" href="@Url.Action("Index", "Admin")">数据看板</a>
+        <div class="admin-nav-group-wrap @(openOverview ? "open" : "")">
+            <button type="button" class="admin-nav-group @(openOverview ? "expanded" : "")" aria-expanded="@(openOverview ? "true" : "false")"><span>总览</span><span class="nav-caret" aria-hidden="true">&#9662;</span></button>
+            <div class="admin-nav-sub">
+                <a class="@(action == "Index" ? "active" : "")" href="@Url.Action("Index", "Admin")">数据看板</a>
+            </div>
+        </div>
     }
 
     @if (canOrders || canPayments || canPaymentSettings || canReviews || canQuestions || canInquiries || canSubscribers)
     {
-        <div class="admin-nav-group">订单与服务</div>
-    }
-    @if (canOrders)
-    {
-        <a class="@(action == "Orders" ? "active" : "")" href="@Url.Action("Orders", "Admin")">订单管理</a>
-    }
-    @if (canPayments)
-    {
-        <a class="@(action == "Payments" ? "active" : "")" href="@Url.Action("Payments", "Admin")">支付核验</a>
-    }
-    @if (canPaymentSettings)
-    {
-        <a class="@(action == "PaymentSettings" ? "active" : "")" href="@Url.Action("PaymentSettings", "Admin")">支付设置</a>
-    }
-    @if (canReviews)
-    {
-        <a class="@(action == "Reviews" ? "active" : "")" href="@Url.Action("Reviews", "Admin")">评价审核</a>
-    }
-    @if (canQuestions)
-    {
-        <a class="@(action == "Questions" ? "active" : "")" href="@Url.Action("Questions", "Admin")">产品问答</a>
-    }
-    @if (canInquiries)
-    {
-        <a class="@(action == "Inquiries" ? "active" : "")" href="@Url.Action("Inquiries", "Admin")">询价留言</a>
-    }
-    @if (canSubscribers)
-    {
-        <a class="@(action == "Subscribers" ? "active" : "")" href="@Url.Action("Subscribers", "Admin")">邮件订阅</a>
+        <div class="admin-nav-group-wrap @(openOrders ? "open" : "")">
+            <button type="button" class="admin-nav-group @(openOrders ? "expanded" : "")" aria-expanded="@(openOrders ? "true" : "false")"><span>订单与服务</span><span class="nav-caret" aria-hidden="true">&#9662;</span></button>
+            <div class="admin-nav-sub">
+                @if (canOrders)
+                {
+                    <a class="@(action == "Orders" ? "active" : "")" href="@Url.Action("Orders", "Admin")">订单管理</a>
+                }
+                @if (canPayments)
+                {
+                    <a class="@(action == "Payments" ? "active" : "")" href="@Url.Action("Payments", "Admin")">支付核验</a>
+                }
+                @if (canPaymentSettings)
+                {
+                    <a class="@(action == "PaymentSettings" ? "active" : "")" href="@Url.Action("PaymentSettings", "Admin")">支付设置</a>
+                }
+                @if (canReviews)
+                {
+                    <a class="@(action == "Reviews" ? "active" : "")" href="@Url.Action("Reviews", "Admin")">评价审核</a>
+                }
+                @if (canQuestions)
+                {
+                    <a class="@(action == "Questions" ? "active" : "")" href="@Url.Action("Questions", "Admin")">产品问答</a>
+                }
+                @if (canInquiries)
+                {
+                    <a class="@(action == "Inquiries" ? "active" : "")" href="@Url.Action("Inquiries", "Admin")">询价留言</a>
+                }
+                @if (canSubscribers)
+                {
+                    <a class="@(action == "Subscribers" ? "active" : "")" href="@Url.Action("Subscribers", "Admin")">邮件订阅</a>
+                }
+            </div>
+        </div>
     }
 
     @if (canProducts || canCategories || canCoupons || canBanners || canMedia || canCurrencies)
     {
-        <div class="admin-nav-group">商品与营销</div>
-    }
-    @if (canProducts)
-    {
-        <a class="@(action == "Products" || action == "EditProduct" ? "active" : "")" href="@Url.Action("Products", "Admin")">商品管理</a>
-    }
-    @if (canCategories)
-    {
-        <a class="@(action == "Categories" ? "active" : "")" href="@Url.Action("Categories", "Admin")">分类管理</a>
-    }
-    @if (canCoupons)
-    {
-        <a class="@(action == "Coupons" ? "active" : "")" href="@Url.Action("Coupons", "Admin")">优惠券</a>
-    }
-    @if (canBanners)
-    {
-        <a class="@(action == "Banners" ? "active" : "")" href="@Url.Action("Banners", "Admin")">首页轮播</a>
-    }
-    @if (canMedia)
-    {
-        <a class="@(action == "Media" ? "active" : "")" href="@Url.Action("Media", "Admin")">图片素材库</a>
-    }
-    @if (canCurrencies)
-    {
-        <a class="@(action == "Currencies" ? "active" : "")" href="@Url.Action("Currencies", "Admin")">币种汇率</a>
+        <div class="admin-nav-group-wrap @(openCatalog ? "open" : "")">
+            <button type="button" class="admin-nav-group @(openCatalog ? "expanded" : "")" aria-expanded="@(openCatalog ? "true" : "false")"><span>商品与营销</span><span class="nav-caret" aria-hidden="true">&#9662;</span></button>
+            <div class="admin-nav-sub">
+                @if (canProducts)
+                {
+                    <a class="@(action == "Products" || action == "EditProduct" ? "active" : "")" href="@Url.Action("Products", "Admin")">商品管理</a>
+                }
+                @if (canCategories)
+                {
+                    <a class="@(action == "Categories" ? "active" : "")" href="@Url.Action("Categories", "Admin")">分类管理</a>
+                }
+                @if (canCoupons)
+                {
+                    <a class="@(action == "Coupons" ? "active" : "")" href="@Url.Action("Coupons", "Admin")">优惠券</a>
+                }
+                @if (canBanners)
+                {
+                    <a class="@(action == "Banners" ? "active" : "")" href="@Url.Action("Banners", "Admin")">首页轮播</a>
+                }
+                @if (canMedia)
+                {
+                    <a class="@(action == "Media" ? "active" : "")" href="@Url.Action("Media", "Admin")">图片素材库</a>
+                }
+                @if (canCurrencies)
+                {
+                    <a class="@(action == "Currencies" ? "active" : "")" href="@Url.Action("Currencies", "Admin")">币种汇率</a>
+                }
+            </div>
+        </div>
     }
 
     @if (canMembers || canMemberLevels)
     {
-        <div class="admin-nav-group">会员管理</div>
-    }
-    @if (canMembers)
-    {
-        <a class="@(action == "Members" || action == "MemberPoints" ? "active" : "")" href="@Url.Action("Members", "Admin")">会员列表</a>
-    }
-    @if (canMemberLevels)
-    {
-        <a class="@(action == "MemberLevels" ? "active" : "")" href="@Url.Action("MemberLevels", "Admin")">会员等级</a>
+        <div class="admin-nav-group-wrap @(openMembers ? "open" : "")">
+            <button type="button" class="admin-nav-group @(openMembers ? "expanded" : "")" aria-expanded="@(openMembers ? "true" : "false")"><span>会员管理</span><span class="nav-caret" aria-hidden="true">&#9662;</span></button>
+            <div class="admin-nav-sub">
+                @if (canMembers)
+                {
+                    <a class="@(action == "Members" || action == "MemberPoints" ? "active" : "")" href="@Url.Action("Members", "Admin")">会员列表</a>
+                }
+                @if (canMemberLevels)
+                {
+                    <a class="@(action == "MemberLevels" ? "active" : "")" href="@Url.Action("MemberLevels", "Admin")">会员等级</a>
+                }
+            </div>
+        </div>
     }
 
     @if (canDistributors || canCommissionRules || canCommissions || canWithdrawals)
     {
-        <div class="admin-nav-group">分销管理</div>
-    }
-    @if (canDistributors)
-    {
-        <a class="@(action == "Distributors" ? "active" : "")" href="@Url.Action("Distributors", "Admin")">分销商</a>
-    }
-    @if (canCommissionRules)
-    {
-        <a class="@(action == "CommissionRules" || action == "EditRule" ? "active" : "")" href="@Url.Action("CommissionRules", "Admin")">佣金规则</a>
-    }
-    @if (canCommissions)
-    {
-        <a class="@(action == "Commissions" ? "active" : "")" href="@Url.Action("Commissions", "Admin")">佣金记录</a>
-    }
-    @if (canWithdrawals)
-    {
-        <a class="@(action == "Withdrawals" ? "active" : "")" href="@Url.Action("Withdrawals", "Admin")">提现审核</a>
+        <div class="admin-nav-group-wrap @(openDistributors ? "open" : "")">
+            <button type="button" class="admin-nav-group @(openDistributors ? "expanded" : "")" aria-expanded="@(openDistributors ? "true" : "false")"><span>分销管理</span><span class="nav-caret" aria-hidden="true">&#9662;</span></button>
+            <div class="admin-nav-sub">
+                @if (canDistributors)
+                {
+                    <a class="@(action == "Distributors" ? "active" : "")" href="@Url.Action("Distributors", "Admin")">分销商</a>
+                }
+                @if (canCommissionRules)
+                {
+                    <a class="@(action == "CommissionRules" || action == "EditRule" ? "active" : "")" href="@Url.Action("CommissionRules", "Admin")">佣金规则</a>
+                }
+                @if (canCommissions)
+                {
+                    <a class="@(action == "Commissions" ? "active" : "")" href="@Url.Action("Commissions", "Admin")">佣金记录</a>
+                }
+                @if (canWithdrawals)
+                {
+                    <a class="@(action == "Withdrawals" ? "active" : "")" href="@Url.Action("Withdrawals", "Admin")">提现审核</a>
+                }
+            </div>
+        </div>
     }
 
     @if (canAuditLogs || canAdmins || canChangePassword)
     {
-        <div class="admin-nav-group">系统管理</div>
-    }
-    @if (canAuditLogs)
-    {
-        <a class="@(action == "AuditLogs" ? "active" : "")" href="@Url.Action("AuditLogs", "Admin")">审计日志</a>
-    }
-    @if (canAdmins)
-    {
-        <a class="@(action == "Admins" || action == "EditAdmin" ? "active" : "")" href="@Url.Action("Admins", "Admin")">管理员账号</a>
-        <a class="@(action == "Roles" || action == "EditRole" ? "active" : "")" href="@Url.Action("Roles", "Admin")">角色与权限</a>
-    }
-    @if (canChangePassword)
-    {
-        <a class="@(action == "ChangePassword" ? "active" : "")" href="@Url.Action("ChangePassword", "Admin")">修改密码</a>
+        <div class="admin-nav-group-wrap @(openSystem ? "open" : "")">
+            <button type="button" class="admin-nav-group @(openSystem ? "expanded" : "")" aria-expanded="@(openSystem ? "true" : "false")"><span>系统管理</span><span class="nav-caret" aria-hidden="true">&#9662;</span></button>
+            <div class="admin-nav-sub">
+                @if (canAuditLogs)
+                {
+                    <a class="@(action == "AuditLogs" ? "active" : "")" href="@Url.Action("AuditLogs", "Admin")">审计日志</a>
+                }
+                @if (canAdmins)
+                {
+                    <a class="@(action == "Admins" || action == "EditAdmin" ? "active" : "")" href="@Url.Action("Admins", "Admin")">管理员账号</a>
+                    <a class="@(action == "Roles" || action == "EditRole" ? "active" : "")" href="@Url.Action("Roles", "Admin")">角色与权限</a>
+                }
+                @if (canChangePassword)
+                {
+                    <a class="@(action == "ChangePassword" ? "active" : "")" href="@Url.Action("ChangePassword", "Admin")">修改密码</a>
+                }
+            </div>
+        </div>
     }
 </nav>

@@ -7,7 +7,7 @@ namespace TradeMall.Web.Helpers
     /// <summary>
     /// 国家/地区下拉选项：面向海外买家，统一英文名称，与数据库既有英文国家值保持一致。
     /// 兼容历史自由文本（不在标准列表中的值会动态追加，避免回显/提交丢失），并提供 Other 手工输入。
-    /// 后台可选显示中英对照文案，数据库值仍为标准英文，保证前后台展示一致。
+    /// 后台可选显示中文文案，前台显示英文文案，数据库值统一为标准英文。
     /// </summary>
     public static class CountryHelper
     {
@@ -32,7 +32,7 @@ namespace TradeMall.Web.Helpers
             "Ukraine", "United Arab Emirates", "United Kingdom", "United States", "Vietnam"
         };
 
-        /// <summary>后台中英对照显示名（键为标准英文值，值保留英文便于核对数据库值）</summary>
+        /// <summary>后台中文显示名（键为标准英文值，值为中文名称；数据库仍保存标准英文值）</summary>
         private static readonly Dictionary<string, string> ChineseNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             { "Argentina", "阿根廷" }, { "Australia", "澳大利亚" }, { "Austria", "奥地利" },
@@ -67,13 +67,13 @@ namespace TradeMall.Web.Helpers
             return false;
         }
 
-        /// <summary>后台显示文案：中文名（英文标准值），未知值原样返回</summary>
+        /// <summary>后台显示文案：中文名；未知历史值原样返回</summary>
         public static string DisplayText(string country)
         {
             if (string.IsNullOrEmpty(country)) return string.Empty;
             string cn;
             if (ChineseNames.TryGetValue(country.Trim(), out cn))
-                return cn + " (" + country.Trim() + ")";
+                return cn;
             return country.Trim();
         }
 

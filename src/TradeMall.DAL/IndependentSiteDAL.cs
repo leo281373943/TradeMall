@@ -75,8 +75,8 @@ namespace TradeMall.DAL
         public int Add(ProductReview review)
         {
             string sql = @"INSERT INTO dbo.ProductReviews
-                (ProductId, CustomerId, CustomerName, CustomerEmail, Rating, Title, Content, IsVerifiedPurchase, Status, CreatedOn)
-                VALUES (@ProductId, @CustomerId, @CustomerName, @CustomerEmail, @Rating, @Title, @Content, @Verified, @Status, GETDATE());
+                (ProductId, CustomerId, CustomerName, CustomerEmail, Rating, Title, Content, Images, IsVerifiedPurchase, Status, CreatedOn)
+                VALUES (@ProductId, @CustomerId, @CustomerName, @CustomerEmail, @Rating, @Title, @Content, @Images, @Verified, @Status, GETDATE());
                 SELECT CAST(SCOPE_IDENTITY() AS INT);";
             return Convert.ToInt32(SqlHelper.ExecuteScalar(sql,
                 SqlHelper.Param("@ProductId", review.ProductId),
@@ -86,6 +86,7 @@ namespace TradeMall.DAL
                 SqlHelper.Param("@Rating", review.Rating),
                 SqlHelper.Param("@Title", review.Title),
                 SqlHelper.Param("@Content", review.Content),
+                SqlHelper.Param("@Images", review.Images),
                 SqlHelper.Param("@Verified", review.IsVerifiedPurchase),
                 SqlHelper.Param("@Status", review.Status)));
         }
