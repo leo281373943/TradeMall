@@ -57,24 +57,37 @@ else
 }
 
 <h2>@formTitle</h2>
-@using (Html.BeginForm("SaveAddress", "Member", FormMethod.Post))
+@using (Html.BeginForm("SaveAddress", "Member", FormMethod.Post, new { @class = "address-form" }))
 {
     @Html.AntiForgeryToken()
     <input type="hidden" name="Id" value="@valId" />
     <fieldset>
-        <p>
-            Receiver Name: <input type="text" name="ReceiverName" value="@valReceiver" required /> &nbsp;
-            Phone: <input type="text" name="Phone" value="@valPhone" />
-        </p>
-        <p>
-            Country / Region:<br />
-            @Html.Partial("_CountrySelect", valCountry) <br />
-            City: <input type="text" name="City" value="@valCity" /> &nbsp;
-            Zip Code: <input type="text" name="ZipCode" value="@valZip" style="width:110px;" />
-        </p>
-        <p>Address: <input type="text" name="Address" value="@valAddress" required style="width:420px;" /></p>
-        <p><label><input type="checkbox" name="IsDefault" value="true" @(valDefault ? "checked" : "") /> Set as default address</label></p>
-        <p><input type="submit" class="btn primary" value="Save Address" />
-           @if (editing != null) { <a class="btn" href="@Url.Action("Addresses", "Member")">Cancel</a> }</p>
+        <div class="addr-row">
+            <label for="ReceiverName">Receiver Name</label>
+            <input id="ReceiverName" type="text" name="ReceiverName" value="@valReceiver" required />
+            <label for="Phone" class="addr-inline">Phone</label>
+            <input id="Phone" type="text" name="Phone" value="@valPhone" />
+        </div>
+        <div class="addr-row">
+            <label for="Country">Country / Region</label>
+            @Html.Partial("_CountrySelect", valCountry)
+        </div>
+        <div class="addr-row">
+            <label for="City">City</label>
+            <input id="City" type="text" name="City" value="@valCity" />
+            <label for="ZipCode" class="addr-inline">Zip Code</label>
+            <input id="ZipCode" type="text" name="ZipCode" value="@valZip" style="width:110px;" />
+        </div>
+        <div class="addr-row">
+            <label for="Address">Address</label>
+            <input id="Address" type="text" name="Address" value="@valAddress" required style="width:420px;max-width:100%;" />
+        </div>
+        <div class="addr-row addr-row-check">
+            <label><input type="checkbox" name="IsDefault" value="true" @(valDefault ? "checked" : "") /> Set as default address</label>
+        </div>
+        <div class="addr-row addr-row-actions">
+            <input type="submit" class="btn primary" value="Save Address" />
+            @if (editing != null) { <a class="btn" href="@Url.Action("Addresses", "Member")">Cancel</a> }
+        </div>
     </fieldset>
 }

@@ -496,6 +496,63 @@ textarea { max-width: 100%; }
 .address-default { border-color: #1a5fb4; }
 .address-tag { position: absolute; top: 10px; right: 12px; background: #1a5fb4; color: #fff; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px; }
 .address-card .card-actions { margin-top: 12px; }
+
+/* 地址表单：统一行距、标签宽度与垂直对齐 */
+.address-form fieldset { padding: 22px 24px 24px; }
+.address-form .addr-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 18px;
+}
+.address-form .addr-row:last-child { margin-bottom: 0; }
+.address-form .addr-row > label {
+    flex: 0 0 130px;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: #3d4f64;
+}
+.address-form .addr-row > label.addr-inline {
+    flex: 0 0 auto;
+    margin-left: 16px;
+}
+.address-form .addr-row input[type=text],
+.address-form .addr-row select {
+    box-sizing: border-box;
+    margin: 0;
+    width: 215px;
+    max-width: 100%;
+}
+.address-form .addr-row input.country-other {
+    flex: 0 0 calc(100% - 142px);
+    width: auto;
+    margin-left: 142px;
+    margin-top: 8px !important;
+}
+.address-form .addr-row-check,
+.address-form .addr-row-actions { padding-left: 142px; }
+.address-form .addr-row-check label {
+    flex: 0 0 auto;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+.address-form .addr-row-check input[type=checkbox] { margin: 0; }
+@media (max-width: 600px) {
+    .address-form .addr-row { gap: 8px; }
+    .address-form .addr-row > label,
+    .address-form .addr-row > label.addr-inline { flex: 1 1 100%; margin-left: 0; }
+    .address-form .addr-row input[type=text],
+    .address-form .addr-row select { flex: 1 1 100%; width: 100%; }
+    .address-form .addr-row input.country-other { flex: 1 1 100%; width: 100%; margin-left: 0; }
+    .address-form .addr-row-check,
+    .address-form .addr-row-actions { padding-left: 0; }
+}
+
 @media (max-width: 768px) {
     .member-hero, .member-two-col { grid-template-columns: 1fr; }
     .member-tier, .member-progress { padding: 18px; }
