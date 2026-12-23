@@ -22,10 +22,10 @@ namespace TradeMall.BLL
         /// </summary>
         public Customer Register(string email, string name, string phone, string country, string password)
         {
-            if (!StringHelper.IsValidEmail(email)) throw new ArgumentException("请填写有效的邮箱");
-            if (string.IsNullOrEmpty(name)) throw new ArgumentException("请填写姓名");
+            if (!StringHelper.IsValidEmail(email)) throw new ArgumentException("Please enter a valid email address");
+            if (string.IsNullOrEmpty(name)) throw new ArgumentException("Please enter your full name");
             if (string.IsNullOrEmpty(password) || password.Length < 6)
-                throw new ArgumentException("密码至少 6 位");
+                throw new ArgumentException("Password must be at least 6 characters");
 
             string hash = PasswordHasher.Hash(password);
             Customer existing = _dal.GetByEmail(email);
@@ -75,7 +75,7 @@ namespace TradeMall.BLL
         /// <summary>更新客户资料；邮箱保持唯一不变</summary>
         public void UpdateProfile(int customerId, string name, string phone, string country)
         {
-            if (string.IsNullOrEmpty(name)) throw new ArgumentException("请填写姓名");
+            if (string.IsNullOrEmpty(name)) throw new ArgumentException("Please enter your full name");
             _dal.UpdateProfile(customerId, name, phone ?? string.Empty, country ?? string.Empty);
         }
 
@@ -83,10 +83,10 @@ namespace TradeMall.BLL
         public void ChangePassword(int customerId, string oldPassword, string newPassword)
         {
             Customer customer = _dal.GetById(customerId);
-            if (customer == null) throw new ArgumentException("客户不存在");
-            if (!VerifyPassword(customer, oldPassword)) throw new ArgumentException("原密码不正确");
+            if (customer == null) throw new ArgumentException("Account not found.");
+            if (!VerifyPassword(customer, oldPassword)) throw new ArgumentException("Current password is incorrect.");
             if (string.IsNullOrEmpty(newPassword) || newPassword.Length < 6)
-                throw new ArgumentException("新密码至少 6 位");
+                throw new ArgumentException("New password must be at least 6 characters");
             _dal.UpdatePassword(customerId, PasswordHasher.Hash(newPassword));
         }
 

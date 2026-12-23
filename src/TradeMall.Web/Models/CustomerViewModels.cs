@@ -5,21 +5,21 @@ namespace TradeMall.Web.Models
     /// <summary>客户注册表单</summary>
     public class CustomerRegisterViewModel
     {
-        [Required(ErrorMessage = "请填写姓名")]
+        [Required(ErrorMessage = "Please enter your full name")]
         public string Name { get; set; }
 
-        [Required(ErrorMessage = "请填写邮箱")]
-        [RegularExpression(@"^[\w\-\.]+@([\w-]+\.)+[a-zA-Z]{2,}$", ErrorMessage = "邮箱格式不正确")]
+        [Required(ErrorMessage = "Please enter your email address")]
+        [RegularExpression(@"^[\w\-\.]+@([\w-]+\.)+[a-zA-Z]{2,}$", ErrorMessage = "Please enter a valid email address")]
         public string Email { get; set; }
 
         public string Phone { get; set; }
         public string Country { get; set; }
 
-        [Required(ErrorMessage = "请填写登录密码")]
-        [StringLength(20, MinimumLength = 6, ErrorMessage = "密码至少 6 位")]
+        [Required(ErrorMessage = "Please enter a login password")]
+        [StringLength(20, MinimumLength = 6, ErrorMessage = "Password must be at least 6 characters")]
         public string Password { get; set; }
 
-        [Required(ErrorMessage = "请再次输入密码")]
+        [Required(ErrorMessage = "Please confirm your password")]
         public string ConfirmPassword { get; set; }
     }
 
@@ -28,7 +28,7 @@ namespace TradeMall.Web.Models
     {
         public string Email { get; set; }
 
-        [Required(ErrorMessage = "请填写姓名")]
+        [Required(ErrorMessage = "Please enter your full name")]
         public string Name { get; set; }
 
         public string Phone { get; set; }
