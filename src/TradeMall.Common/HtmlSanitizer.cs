@@ -12,6 +12,16 @@ namespace TradeMall.Common
     /// </summary>
     public static class HtmlSanitizer
     {
+        /// <summary>
+        /// 纯文本字段规范化：将误存的 HTML 实体（如 &amp;quot;）解码回原始字符，
+        /// 再由 Razor 统一编码输出，避免实体字面量在页面上直接显示。
+        /// 仅用于纯文本字段（名称/简短描述/SEO 等），不可用于富文本 HTML。
+        /// </summary>
+        public static string PlainText(string value)
+        {
+            return string.IsNullOrEmpty(value) ? value : HttpUtility.HtmlDecode(value);
+        }
+
         private static readonly Regex CommentRegex = new Regex(@"<!--[\s\S]*?-->", RegexOptions.Compiled);
         private static readonly Regex PairedBlockRegex = new Regex(
             @"<(script|style|iframe|object|embed|form|meta|link|base|input|button|textarea|select|svg|math)\b[^>]*>[\s\S]*?</\1\s*>",

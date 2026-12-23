@@ -102,6 +102,12 @@ namespace TradeMall.BLL
         public int Save(Product product)
         {
             if (product == null) throw new ArgumentNullException("product");
+            // 纯文本字段规范化：解码误存的 HTML 实体，避免 &quot; 等字面量在页面显示
+            product.Name = HtmlSanitizer.PlainText(product.Name);
+            product.ShortDescription = HtmlSanitizer.PlainText(product.ShortDescription);
+            product.MetaTitle = HtmlSanitizer.PlainText(product.MetaTitle);
+            product.MetaDescription = HtmlSanitizer.PlainText(product.MetaDescription);
+            product.MetaKeywords = HtmlSanitizer.PlainText(product.MetaKeywords);
             if (string.IsNullOrEmpty(product.Name)) throw new ArgumentException("产品名称不能为空");
             if (product.CategoryId <= 0) throw new ArgumentException("请选择产品分类");
             if (product.Price < 0) throw new ArgumentException("产品价格不能为负数");
