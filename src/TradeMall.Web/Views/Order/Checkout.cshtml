@@ -80,8 +80,8 @@
             @Html.TextBoxFor(m => m.Phone)
         </p>
         <p>
-            <label>Country</label><br />
-            @Html.TextBoxFor(m => m.Country)
+            <label for="Country">Country / Region</label><br />
+            @Html.Partial("_CountrySelect", Model.Country)
             @Html.ValidationMessageFor(m => m.Country)
         </p>
         <p>
@@ -148,10 +148,11 @@
         var sel = document.getElementById('savedAddressSelect');
         if (!sel || sel.selectedIndex <= 0) return;
         var opt = sel.options[sel.selectedIndex];
-        var map = { 'CustomerName': 'receiver', 'Phone': 'phone', 'Country': 'country', 'Address': 'address' };
+        var map = { 'CustomerName': 'receiver', 'Phone': 'phone', 'Address': 'address' };
         for (var id in map) {
             var el = document.getElementById(id);
             if (el) el.value = opt.getAttribute('data-' + map[id]) || '';
         }
+        if (typeof setCountryValue === 'function') setCountryValue(opt.getAttribute('data-country') || '');
     }
 </script>

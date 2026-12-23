@@ -96,6 +96,7 @@
     <Compile Include="Filters\AdminAuditAttribute.cs" />
     <Compile Include="Filters\AdminPermissionAttribute.cs" />
     <Compile Include="Filters\ValidateAntiForgeryOnPostAttribute.cs" />
+    <Compile Include="Helpers\CountryHelper.cs" />
     <Compile Include="Helpers\CurrencyHelper.cs" />
     <Compile Include="Helpers\AdminAuditLabel.cs" />
     <Compile Include="Helpers\CaptchaHelper.cs" />
@@ -136,6 +137,7 @@
     <Content Include="Scripts\gallery.js" />
     <Content Include="Scripts\richtext.js" />
     <Content Include="Scripts\admin-upload.js" />
+    <Content Include="Scripts\country-select.js" />
     <Content Include="Scripts\image-enhance.js" />
     <Content Include="Views\Admin\Banners.cshtml" />
     <Content Include="Views\Admin\Categories.cshtml" />
@@ -206,6 +208,7 @@
     <Content Include="Views\Shared\_Layout.cshtml" />
     <Content Include="Views\Shared\_AdminLayout.cshtml" />
     <Content Include="Views\Shared\_AdminLoginLayout.cshtml" />
+    <Content Include="Views\Shared\_CountrySelect.cshtml" />
     <Content Include="Views\Shared\_OrderTimeline.cshtml" />
     <Content Include="Views\Shared\_ProductCard.cshtml" />
     <Content Include="Views\Wishlist\Index.cshtml" />

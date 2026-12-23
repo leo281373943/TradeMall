@@ -22,8 +22,9 @@
                 @Html.TextBoxFor(m => m.Phone, new { @class = "input-full" })
             </p>
             <p>
-                <label for="Country">Country</label><br />
-                @Html.TextBoxFor(m => m.Country, new { @class = "input-full" })
+                <label for="Country">Country / Region</label><br />
+                @Html.Partial("_CountrySelect", Model.Country, new ViewDataDictionary { { "CssClass", "input-full" } })
+                @Html.ValidationMessageFor(m => m.Country)
             </p>
             <p>
                 <label for="Password">Password</label><br />

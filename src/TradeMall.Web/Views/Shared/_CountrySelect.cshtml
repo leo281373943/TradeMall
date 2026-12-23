@@ -1,0 +1,17 @@
+@using System.Web.Mvc
+@using TradeMall.Web.Helpers
+@{
+    string selected = Model as string ?? "";
+    string css = ViewData["CssClass"] as string ?? "";
+    bool isOther = !string.IsNullOrEmpty(selected)
+        && !CountryHelper.Contains(selected)
+        && !string.Equals(selected, CountryHelper.OtherValue, StringComparison.OrdinalIgnoreCase);
+}
+<select id="Country" name="Country" class="@css" onchange="countrySelectChange()">
+    @foreach (SelectListItem opt in CountryHelper.SelectItems(selected))
+    {
+        <option value="@opt.Value" @(opt.Selected ? "selected" : "")>@opt.Text</option>
+    }
+</select>
+<input type="text" id="CountryOther" class="@css" placeholder="Enter your country / region"
+       style="display:@(isOther ? "inline-block" : "none");margin-top:6px;" value="@(isOther ? selected : "")" />

@@ -17,8 +17,8 @@
             @Html.TextBoxFor(m => m.Phone)
         </p>
         <p>
-            <label for="Country">Country</label><br />
-            @Html.TextBoxFor(m => m.Country)
+            <label for="Country">Country / Region</label><br />
+            @Html.Partial("_CountrySelect", Model.Country)
         </p>
     </fieldset>
     <fieldset>

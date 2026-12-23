@@ -67,7 +67,8 @@ else
             Phone: <input type="text" name="Phone" value="@valPhone" />
         </p>
         <p>
-            Country: <input type="text" name="Country" value="@valCountry" required /> &nbsp;
+            Country / Region:<br />
+            @Html.Partial("_CountrySelect", valCountry) <br />
             City: <input type="text" name="City" value="@valCity" /> &nbsp;
             Zip Code: <input type="text" name="ZipCode" value="@valZip" style="width:110px;" />
         </p>
