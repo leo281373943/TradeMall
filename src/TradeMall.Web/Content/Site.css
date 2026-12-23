@@ -126,6 +126,24 @@ input[type=text]:focus, input[type=password]:focus, input[type=number]:focus, te
 .validation-summary-errors { color: #b71c1c; background: #fdecea; border: 1px solid #f5c6cb; border-radius: 6px; padding: 10px 14px; margin: 12px 0; }
 .input-full { width: 100%; }
 
+/* 密码输入框与显示/隐藏眼睛 */
+.pwd-wrap { position: relative; display: block; width: 100%; }
+.pwd-wrap input { width: 100%; box-sizing: border-box; padding-right: 42px; }
+.pwd-eye { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border: 0; background: transparent; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; color: #7a8798; padding: 0; }
+.pwd-eye:hover { color: #1a5fb4; }
+.pwd-eye:focus { outline: 2px solid #1a5fb4; outline-offset: -2px; border-radius: 4px; }
+.pwd-eye svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pwd-eye .eye-off { display: none; }
+.pwd-eye.showing .eye-on { display: none; }
+.pwd-eye.showing .eye-off { display: block; }
+.pwd-rules { margin: 8px 0 0; padding: 10px 12px; background: #f7f9fc; border: 1px solid #e6ebf1; border-radius: 6px; font-size: 12px; color: #5b6777; }
+.pwd-rules-title { font-weight: 600; color: #3d4f64; margin-bottom: 6px; }
+.pwd-rule-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.pwd-rule-list li { display: inline-flex; align-items: center; gap: 5px; }
+.pwd-rule-list li::before { content: "\25CB"; color: #aab4c2; font-size: 13px; }
+.pwd-rule-list li.met { color: #1b7a43; }
+.pwd-rule-list li.met::before { content: "\2713"; color: #1b7a43; font-weight: 700; }
+
 .pager { margin: 24px 0; text-align: center; }
 .pager a, .pager .current { display: inline-block; padding: 6px 12px; margin: 0 3px; border: 1px solid #d5dfea; border-radius: 5px; background: #fff; }
 .pager a:hover { background: #eef4fc; text-decoration: none; }

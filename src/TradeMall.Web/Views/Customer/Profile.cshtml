@@ -1,6 +1,12 @@
 ﻿@model TradeMall.Web.Models.CustomerProfileViewModel
+@{
+    bool keepPwd = ViewData["KeepPassword"] is bool && (bool)ViewData["KeepPassword"];
+    string oldPwdVal = keepPwd ? (Model.OldPassword ?? "") : "";
+    string newPwdVal = keepPwd ? (Model.NewPassword ?? "") : "";
+    string confirmPwdVal = keepPwd ? (Model.ConfirmNewPassword ?? "") : "";
+}
 <h1>Edit Profile</h1>
-<p class="muted">Email: <strong>@Model.Email</strong> (cannot be changed)</p>
+<p class="muted">Email: <strong id="AccountEmail">@Model.Email</strong> (cannot be changed)</p>
 @using (Html.BeginForm("Profile", "Customer", FormMethod.Post))
 {
     @Html.AntiForgeryToken()
@@ -26,15 +32,30 @@
         <p class="muted">Leave blank to keep your current password.</p>
         <p>
             <label for="OldPassword">Current Password</label><br />
-            @Html.PasswordFor(m => m.OldPassword)
+            <input type="password" id="OldPassword" name="OldPassword" value="@oldPwdVal" autocomplete="current-password" />
         </p>
         <p>
             <label for="NewPassword">New Password</label><br />
-            @Html.PasswordFor(m => m.NewPassword)
+            <input type="password" id="NewPassword" name="NewPassword" value="@newPwdVal" autocomplete="new-password" data-pwd-rules="true" data-identifier-for="AccountEmail" />
+            @Html.ValidationMessageFor(m => m.NewPassword)
+            <div class="pwd-rules">
+                <div class="pwd-rules-title">Password requirements</div>
+                <ul class="pwd-rule-list" data-rules-for="NewPassword">
+                    <li data-rule="len">8-32 characters</li>
+                    <li data-rule="upper">Uppercase (A-Z)</li>
+                    <li data-rule="lower">Lowercase (a-z)</li>
+                    <li data-rule="digit">Number (0-9)</li>
+                    <li data-rule="special">Special character (!@@#$%^&amp;*)</li>
+                    <li data-rule="nospace">No spaces</li>
+                    <li data-rule="norepeat">No 3+ repeated characters</li>
+                    <li data-rule="identifier">Different from email</li>
+                </ul>
+            </div>
         </p>
         <p>
             <label for="ConfirmNewPassword">Confirm New Password</label><br />
-            @Html.PasswordFor(m => m.ConfirmNewPassword)
+            <input type="password" id="ConfirmNewPassword" name="ConfirmNewPassword" value="@confirmPwdVal" autocomplete="new-password" />
+            @Html.ValidationMessageFor(m => m.ConfirmNewPassword)
         </p>
     </fieldset>
     <p><input type="submit" class="btn primary" value="Save Changes" /> <a class="btn" href="@Url.Action("Index", "Customer")">Cancel</a></p>

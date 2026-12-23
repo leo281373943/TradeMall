@@ -87,6 +87,15 @@ namespace TradeMall.Web.Controllers
         [HttpPost]
         public ActionResult Register(CustomerRegisterViewModel model)
         {
+            // 校验失败时保留已输入的密码，避免用户重新填写（仅失败回显，成功即跳转）
+            ViewData["KeepPassword"] = true;
+            // 密码非空时先做复杂性校验，确保与其他字段错误一并展示，不必反复提交
+            if (!string.IsNullOrEmpty(model.Password))
+            {
+                string policyError;
+                if (!PasswordPolicy.ValidateEn(model.Password, model.Email, out policyError))
+                    ModelState.AddModelError("Password", policyError);
+            }
             if (!ModelState.IsValid) return View(model);
             if (model.Password != model.ConfirmPassword)
             {
@@ -152,13 +161,21 @@ namespace TradeMall.Web.Controllers
             Customer customer = CurrentCustomer;
             if (customer == null) return RedirectToAction("Login", new { returnUrl = "/Customer/Profile" });
             model.Email = customer.Email;
+            ViewData["KeepPassword"] = true;
+            if (!string.IsNullOrEmpty(model.NewPassword))
+            {
+                string policyError;
+                if (!PasswordPolicy.ValidateEn(model.NewPassword, customer.Email, out policyError))
+                    ModelState.AddModelError("NewPassword", policyError);
+                if (model.NewPassword != model.ConfirmNewPassword)
+                    ModelState.AddModelError("ConfirmNewPassword", "The two new passwords do not match.");
+            }
+            if (!ModelState.IsValid) return View(model);
             try
             {
                 _customerBll.UpdateProfile(customer.Id, model.Name, model.Phone, model.Country);
                 if (!string.IsNullOrEmpty(model.NewPassword))
                 {
-                    if (model.NewPassword != model.ConfirmNewPassword)
-                        throw new ArgumentException("The two new passwords do not match.");
                     _customerBll.ChangePassword(customer.Id, model.OldPassword, model.NewPassword);
                 }
                 TempData["Message"] = "Your profile has been updated.";

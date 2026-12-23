@@ -3,6 +3,8 @@
 @{
     string applyError = ViewData["Error"] as string;
     bool isLoggedIn = ViewData["CurrentCustomer"] != null;
+    bool keepPwd = ViewData["KeepPassword"] is bool && (bool)ViewData["KeepPassword"];
+    string pwdVal = keepPwd ? (Model.Password ?? "") : "";
 }
 <h1>Become a Distributor</h1>
 <p>Apply to become a distributor and share your unique referral link with friends. When they place an order through your link and complete payment, you earn a commission on the order total.</p>
@@ -43,9 +45,22 @@
         @if (!isLoggedIn)
         {
             <p>
-                <label>Login Password (at least 6 characters)</label><br />
-                @Html.PasswordFor(m => m.Password)
+                <label for="Password">Login Password</label><br />
+                <input type="password" id="Password" name="Password" value="@pwdVal" autocomplete="new-password" data-pwd-rules="true" data-identifier-for="Email" />
                 @Html.ValidationMessageFor(m => m.Password)
+                <div class="pwd-rules">
+                    <div class="pwd-rules-title">Password requirements</div>
+                    <ul class="pwd-rule-list" data-rules-for="Password">
+                        <li data-rule="len">8-32 characters</li>
+                        <li data-rule="upper">Uppercase (A-Z)</li>
+                        <li data-rule="lower">Lowercase (a-z)</li>
+                        <li data-rule="digit">Number (0-9)</li>
+                        <li data-rule="special">Special character (!@@#$%^&amp;*)</li>
+                        <li data-rule="nospace">No spaces</li>
+                        <li data-rule="norepeat">No 3+ repeated characters</li>
+                        <li data-rule="identifier">Different from email</li>
+                    </ul>
+                </div>
             </p>
         }
         else

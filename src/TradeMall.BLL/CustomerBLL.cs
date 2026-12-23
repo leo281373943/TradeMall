@@ -24,8 +24,9 @@ namespace TradeMall.BLL
         {
             if (!StringHelper.IsValidEmail(email)) throw new ArgumentException("Please enter a valid email address");
             if (string.IsNullOrEmpty(name)) throw new ArgumentException("Please enter your full name");
-            if (string.IsNullOrEmpty(password) || password.Length < 6)
-                throw new ArgumentException("Password must be at least 6 characters");
+            string policyError;
+            if (!PasswordPolicy.ValidateEn(password, email, out policyError))
+                throw new ArgumentException(policyError);
 
             string hash = PasswordHasher.Hash(password);
             Customer existing = _dal.GetByEmail(email);
@@ -85,8 +86,9 @@ namespace TradeMall.BLL
             Customer customer = _dal.GetById(customerId);
             if (customer == null) throw new ArgumentException("Account not found.");
             if (!VerifyPassword(customer, oldPassword)) throw new ArgumentException("Current password is incorrect.");
-            if (string.IsNullOrEmpty(newPassword) || newPassword.Length < 6)
-                throw new ArgumentException("New password must be at least 6 characters");
+            string policyError;
+            if (!PasswordPolicy.ValidateEn(newPassword, customer.Email, out policyError))
+                throw new ArgumentException(policyError);
             _dal.UpdatePassword(customerId, PasswordHasher.Hash(newPassword));
         }
 

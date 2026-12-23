@@ -85,6 +85,7 @@ namespace TradeMall.Web.Controllers
             {
                 ModelState.Remove("Password");
             }
+            ViewData["KeepPassword"] = true;
             if (!ModelState.IsValid) return View(model);
             try
             {

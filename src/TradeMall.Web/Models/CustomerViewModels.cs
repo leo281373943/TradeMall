@@ -16,7 +16,6 @@ namespace TradeMall.Web.Models
         public string Country { get; set; }
 
         [Required(ErrorMessage = "Please enter a login password")]
-        [StringLength(20, MinimumLength = 6, ErrorMessage = "Password must be at least 6 characters")]
         public string Password { get; set; }
 
         [Required(ErrorMessage = "Please confirm your password")]

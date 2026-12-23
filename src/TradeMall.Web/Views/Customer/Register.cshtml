@@ -1,4 +1,9 @@
 ﻿@model TradeMall.Web.Models.CustomerRegisterViewModel
+@{
+    bool keepPwd = ViewData["KeepPassword"] is bool && (bool)ViewData["KeepPassword"];
+    string pwdVal = keepPwd ? (Model.Password ?? "") : "";
+    string confirmVal = keepPwd ? (Model.ConfirmPassword ?? "") : "";
+}
 <div class="auth-wrap">
     <div class="auth-card">
         <h1>Create Account</h1>
@@ -28,12 +33,25 @@
             </p>
             <p>
                 <label for="Password">Password</label><br />
-                @Html.PasswordFor(m => m.Password, new { @class = "input-full" })
+                <input type="password" id="Password" name="Password" class="input-full" value="@pwdVal" autocomplete="new-password" data-pwd-rules="true" data-identifier-for="Email" />
                 @Html.ValidationMessageFor(m => m.Password)
+                <div class="pwd-rules">
+                    <div class="pwd-rules-title">Password requirements</div>
+                    <ul class="pwd-rule-list" data-rules-for="Password">
+                        <li data-rule="len">8-32 characters</li>
+                        <li data-rule="upper">Uppercase (A-Z)</li>
+                        <li data-rule="lower">Lowercase (a-z)</li>
+                        <li data-rule="digit">Number (0-9)</li>
+                        <li data-rule="special">Special character (!@@#$%^&amp;*)</li>
+                        <li data-rule="nospace">No spaces</li>
+                        <li data-rule="norepeat">No 3+ repeated characters</li>
+                        <li data-rule="identifier">Different from email</li>
+                    </ul>
+                </div>
             </p>
             <p>
                 <label for="ConfirmPassword">Confirm Password</label><br />
-                @Html.PasswordFor(m => m.ConfirmPassword, new { @class = "input-full" })
+                <input type="password" id="ConfirmPassword" name="ConfirmPassword" class="input-full" value="@confirmVal" autocomplete="new-password" />
                 @Html.ValidationMessageFor(m => m.ConfirmPassword)
             </p>
             <p><input type="submit" class="btn primary btn-block" value="Create Account" /></p>
