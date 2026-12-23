@@ -27,3 +27,6 @@ src/TradeMall.Web/Content/uploads/*
 *.log
 *.bak
 *.sql.bak
+
+# 迁移备份残留目录
+_users_administrator_appdata*/
