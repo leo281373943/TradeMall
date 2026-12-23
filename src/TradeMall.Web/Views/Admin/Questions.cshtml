@@ -1,0 +1,120 @@
+﻿@using System
+@using System.Collections.Generic
+@using TradeMall.Model
+@{
+    List<ProductQuestion> questions = ViewData["Questions"] as List<ProductQuestion> ?? new List<ProductQuestion>();
+    List<Customer> virtuals = ViewData["VirtualMembers"] as List<Customer> ?? new List<Customer>();
+    List<Product> products = ViewData["Products"] as List<Product> ?? new List<Product>();
+    int total = Convert.ToInt32(ViewData["TotalCount"]);
+    int page = Convert.ToInt32(ViewData["PageIndex"]);
+    int status = Convert.ToInt32(ViewData["Status"]);
+    int pageCount = (int)Math.Ceiling((double)total / 20);
+}
+<div class="admin-page-head"><h1>产品问答</h1></div>
+
+<div class="admin-card" style="margin-bottom:16px;">
+    <h3>发布虚拟会员提问与商家回答（前台与真实买家问答一致展示）</h3>
+    <p class="muted">模拟买家下单前关心的问题（重量、尺寸、发货周期、认证、MOQ 等），搭配商家专业回答，直接通过审核并在对应商品页展示。</p>
+    @if (virtuals.Count == 0 || products.Count == 0)
+    {
+        <p style="color:#b91c1c;">请先在「会员管理 → 虚拟会员」添加虚拟会员，并确保已有商品。</p>
+    }
+    else
+    {
+        using (Html.BeginForm("PublishQuestion", "Admin", FormMethod.Post, new { @class = "inline-form" }))
+        {
+            @Html.AntiForgeryToken()
+            <label>虚拟会员
+                <select name="customerId" required>
+                    @foreach (Customer c in virtuals)
+                    {
+                        <option value="@c.Id">@c.Name（@c.Country）</option>
+                    }
+                </select>
+            </label>
+            <label>商品
+                <select name="productId" required>
+                    @foreach (Product p in products)
+                    {
+                        <option value="@p.Id">@p.Name</option>
+                    }
+                </select>
+            </label>
+            <label style="flex:1 1 100%;">买家提问<textarea name="question" rows="2" required placeholder="如 What is the unit weight and shipping lead time?"></textarea></label>
+            <label style="flex:1 1 100%;">商家回答<textarea name="answer" rows="3" required placeholder="用英文填写详细、专业的回答，提升买家下单信心..."></textarea></label>
+            <input type="submit" class="btn primary btn-sm" value="发布问答" />
+        }
+    }
+</div>
+
+<div class="action-bar">
+    <a class="btn btn-sm @(status == -1 ? "primary" : "")" href="@Url.Action("Questions", "Admin", new { status = -1 })">全部</a>
+    <a class="btn btn-sm @(status == 0 ? "primary" : "")" href="@Url.Action("Questions", "Admin", new { status = 0 })">待回复</a>
+    <a class="btn btn-sm @(status == 1 ? "primary" : "")" href="@Url.Action("Questions", "Admin", new { status = 1 })">已发布</a>
+    <a class="btn btn-sm @(status == 2 ? "primary" : "")" href="@Url.Action("Questions", "Admin", new { status = 2 })">已拒绝</a>
+    <span class="muted">共 @total 条问答</span>
+</div>
+
+<table class="admin-table">
+    <thead><tr><th>编号</th><th>商品</th><th>提问人</th><th>提问 / 回答</th><th>状态</th><th>时间</th><th>操作</th></tr></thead>
+    <tbody>
+        @foreach (ProductQuestion q in questions)
+        {
+            string qStatus = q.Status == 1 ? "已发布" : (q.Status == 2 ? "已拒绝" : "待回复");
+            <tr>
+                <td>@q.Id</td>
+                <td>@q.ProductName<br /><span class="muted">@q.ProductSlug</span></td>
+                <td>@q.CustomerName<br /><span class="muted">@q.CustomerEmail</span><br />
+                    @if (q.IsVirtual) { <span class="badge status-3">虚拟</span> } else { <span class="badge status-4">真实</span> }
+                </td>
+                <td style="min-width:320px;">
+                    <div class="qa-question">@q.Question</div>
+                    @if (!string.IsNullOrEmpty(q.Answer))
+                    {
+                        <div class="qa-answer"><strong>商家回答：</strong>@q.Answer</div>
+                    }
+                    @using (Html.BeginForm("AnswerQuestion", "Admin", FormMethod.Post, new { @class = "qa-reply-form" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@q.Id" />
+                        <input type="hidden" name="status" value="1" />
+                        <input type="text" name="answer" required placeholder="填写或更新商家回答（英文）..." value="@q.Answer" />
+                        <input type="submit" class="btn btn-sm primary" value="保存回答并发布" />
+                    }
+                </td>
+                <td><span class="badge @(q.Status == 1 ? "status-4" : (q.Status == 2 ? "status-5" : "status-1"))">@qStatus</span></td>
+                <td>@q.CreatedOn.ToString("yyyy-MM-dd")</td>
+                <td>
+                    @using (Html.BeginForm("QuestionStatus", "Admin", FormMethod.Post, new { style = "display:inline;" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@q.Id" />
+                        <input type="hidden" name="status" value="1" />
+                        <input type="submit" class="btn btn-sm" value="通过" />
+                    }
+                    @using (Html.BeginForm("QuestionStatus", "Admin", FormMethod.Post, new { style = "display:inline;" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@q.Id" />
+                        <input type="hidden" name="status" value="2" />
+                        <input type="submit" class="btn btn-sm" value="拒绝" />
+                    }
+                    @using (Html.BeginForm("DeleteQuestion", "Admin", FormMethod.Post, new { style = "display:inline;", onsubmit = "return confirm('确定删除该问答吗？');" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@q.Id" />
+                        <input type="submit" class="btn btn-sm" value="删除" />
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<div class="pager">
+    @for (int i = 1; i <= pageCount; i++)
+    {
+        if (i == page) { <strong class="current">@i</strong> }
+        else { <a href="@Url.Action("Questions", "Admin", new { page = i, status = status })">@i</a> }
+    }
+</div>

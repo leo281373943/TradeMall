@@ -273,3 +273,15 @@ input[type=text]:focus, input[type=password]:focus, input[type=number]:focus, te
 .perm-item { display: inline-flex; align-items: center; gap: 5px; font-weight: 500 !important; font-size: 13px !important; color: #334155 !important; cursor: pointer; }
 .perm-item input[type="checkbox"] { width: auto; margin: 0; }
 .admin-table code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 12px; color: #334155; }
+
+/* ============ 虚拟会员与信任内容 ============ */
+.admin-card { background: #fff; border: 1px solid #e6ebf1; border-radius: 8px; padding: 16px 18px; }
+.admin-card h3 { margin: 0 0 8px; font-size: 15px; font-weight: 700; color: #1e3a5f; }
+.inline-form { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; }
+.inline-form label { font-size: 13px; color: #475569; font-weight: 600; display: inline-flex; flex-direction: column; gap: 4px; }
+.inline-form input[type=text], .inline-form input[type=number], .inline-form select { padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 5px; font-family: inherit; font-size: 13px; }
+.inline-form textarea { padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 5px; font-family: inherit; font-size: 13px; width: 100%; max-width: 520px; }
+.qa-question { font-weight: 600; color: #1b2735; }
+.qa-answer { margin-top: 8px; padding: 8px 12px; background: #f0f7ff; border-left: 3px solid #2563eb; border-radius: 4px; color: #334155; font-size: 13px; }
+.qa-reply-form { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; }
+.qa-reply-form input[type=text] { padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 13px; width: 280px; }

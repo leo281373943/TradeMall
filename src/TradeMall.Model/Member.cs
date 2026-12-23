@@ -82,6 +82,7 @@ namespace TradeMall.Model
         public decimal TotalSpent { get; set; }
         public int OrderCount { get; set; }
         public bool IsActive { get; set; }
+        public bool IsVirtual { get; set; }
         public DateTime CreatedOn { get; set; }
         public DateTime? LastOrderOn { get; set; }
     }

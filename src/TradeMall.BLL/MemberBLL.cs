@@ -174,6 +174,11 @@ namespace TradeMall.BLL
             return _dal.GetMemberList(pageIndex, pageSize, out totalCount);
         }
 
+        public List<MemberListItem> GetMemberList(int pageIndex, int pageSize, out int totalCount, int virtualFilter)
+        {
+            return _dal.GetMemberList(pageIndex, pageSize, out totalCount, virtualFilter);
+        }
+
         public void SaveLevel(MemberLevel level) { _dal.SaveLevel(level); }
     }
 }

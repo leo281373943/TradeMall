@@ -5,22 +5,43 @@
     List<MemberListItem> members = ViewData["Members"] as List<MemberListItem> ?? new List<MemberListItem>();
     int total = Convert.ToInt32(ViewData["TotalCount"]);
     int page = Convert.ToInt32(ViewData["PageIndex"]);
+    int vf = Convert.ToInt32(ViewData["VirtualFilter"]);
     int pageCount = (int)Math.Ceiling((double)total / 20);
 }
 <div class="admin-page-head">
     <h1>会员管理</h1>
     <a class="btn" href="@Url.Action("MemberLevels", "Admin")">会员等级配置</a>
 </div>
-<p class="muted">共 @total 位会员 · 积分随订单确认收款自动发放，取消订单自动扣回</p>
+
+<div class="action-bar">
+    <a class="btn btn-sm @(vf == -1 ? "primary" : "")" href="@Url.Action("Members", "Admin", new { v = -1 })">全部会员</a>
+    <a class="btn btn-sm @(vf == 0 ? "primary" : "")" href="@Url.Action("Members", "Admin", new { v = 0 })">真实会员</a>
+    <a class="btn btn-sm @(vf == 1 ? "primary" : "")" href="@Url.Action("Members", "Admin", new { v = 1 })">虚拟会员</a>
+    <span class="muted">共 @total 位会员 · 积分随订单确认收款自动发放，取消订单自动扣回</span>
+</div>
+
+<div class="admin-card" style="margin-bottom:16px;">
+    <h3 style="margin-top:0;">添加虚拟会员（用于发布评价与产品问答，增强买家信任）</h3>
+    <p class="muted">虚拟会员没有登录密码，买家无法登录，仅用于后台以真实买家身份发布评价与提问；前台展示与真实会员完全一致。</p>
+    @using (Html.BeginForm("AddVirtualMember", "Admin", FormMethod.Post, new { @class = "inline-form" }))
+    {
+        @Html.AntiForgeryToken()
+        <label>姓名：<input type="text" name="name" required placeholder="如 Emily C." /></label>
+        <label>邮箱：<input type="text" name="email" required placeholder="如 emily@example.com" /></label>
+        <label>国家：<input type="text" name="country" placeholder="如 United States" /></label>
+        <input type="submit" class="btn primary btn-sm" value="添加虚拟会员" />
+    }
+</div>
 
 <table class="admin-table">
-    <thead><tr><th>编号</th><th>会员</th><th>国家</th><th>会员等级</th><th>累计消费</th><th>可用积分</th><th>订单数</th><th>状态</th><th>注册时间</th><th>积分调整</th></tr></thead>
+    <thead><tr><th>编号</th><th>会员</th><th>类型</th><th>国家</th><th>会员等级</th><th>累计消费</th><th>可用积分</th><th>订单数</th><th>状态</th><th>注册时间</th><th>操作</th></tr></thead>
     <tbody>
         @foreach (MemberListItem m in members)
         {
             <tr>
                 <td>@m.Id</td>
                 <td><strong>@m.Name</strong><br /><span class="muted">@m.Email</span></td>
+                <td>@if (m.IsVirtual) { <span class="badge status-3">虚拟会员</span> } else { <span class="badge status-4">真实会员</span> }</td>
                 <td>@(string.IsNullOrEmpty(m.Country) ? "-" : m.Country)</td>
                 <td><span class="badge status-3">@(string.IsNullOrEmpty(m.LevelName) ? "普通会员" : m.LevelName)</span></td>
                 <td>@m.TotalSpent.ToString("0.00") 美元</td>
@@ -29,13 +50,25 @@
                 <td>@(m.IsActive ? "正常" : "已停用")</td>
                 <td>@m.CreatedOn.ToString("yyyy-MM-dd")</td>
                 <td>
-                    @using (Html.BeginForm("AdjustPoints", "Admin", FormMethod.Post))
+                    @if (m.IsVirtual)
                     {
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="customerId" value="@m.Id" />
-                        <input type="text" name="delta" value="0" style="width:60px;" title="正数增加，负数扣减" />
-                        <input type="text" name="remark" placeholder="调整原因" style="width:90px;" />
-                        <input type="submit" class="btn btn-sm" value="调整" />
+                        using (Html.BeginForm("DeleteVirtualMember", "Admin", FormMethod.Post, new { style = "display:inline;", onsubmit = "return confirm('确定删除该虚拟会员吗？已发布的评价与问答会保留。');" }))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@m.Id" />
+                            <input type="submit" class="btn btn-sm" value="删除" />
+                        }
+                    }
+                    else
+                    {
+                        using (Html.BeginForm("AdjustPoints", "Admin", FormMethod.Post))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="customerId" value="@m.Id" />
+                            <input type="text" name="delta" value="0" style="width:60px;" title="正数增加，负数扣减" />
+                            <input type="text" name="remark" placeholder="调整原因" style="width:90px;" />
+                            <input type="submit" class="btn btn-sm" value="调整" />
+                        }
                     }
                 </td>
             </tr>
@@ -47,6 +80,6 @@
     @for (int i = 1; i <= pageCount; i++)
     {
         if (i == page) { <strong class="current">@i</strong> }
-        else { <a href="@Url.Action("Members", "Admin", new { page = i })">@i</a> }
+        else { <a href="@Url.Action("Members", "Admin", new { page = i, v = vf })">@i</a> }
     }
 </div>

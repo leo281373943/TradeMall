@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Data.SqlClient;
 using TradeMall.Common;
 using TradeMall.Model;
@@ -57,6 +58,41 @@ namespace TradeMall.DAL
                 if (customer == null) throw;
                 return customer.Id;
             }
+        }
+
+        /// <summary>新增运营虚拟会员（PasswordHash 为 NULL，不可登录前台）</summary>
+        public int AddVirtual(string email, string name, string country)
+        {
+            string sql = @"INSERT INTO dbo.Customers
+                (Email, Name, Phone, Country, PasswordHash, IsActive, IsVirtual, CreatedOn, LevelId, PointsBalance, TotalSpent)
+                VALUES (@Email, @Name, NULL, @Country, NULL, 1, 1, GETDATE(), 1, 0, 0);
+                SELECT CAST(SCOPE_IDENTITY() AS INT);";
+            return System.Convert.ToInt32(SqlHelper.ExecuteScalar(sql,
+                SqlHelper.Param("@Email", email),
+                SqlHelper.Param("@Name", name),
+                SqlHelper.Param("@Country", country)));
+        }
+
+        /// <summary>获取全部虚拟会员（按 Id 倒序）</summary>
+        public List<Customer> GetVirtuals()
+        {
+            List<Customer> list = new List<Customer>();
+            using (SqlDataReader reader = SqlHelper.ExecuteReader(
+                "SELECT * FROM dbo.Customers WHERE IsVirtual = 1 ORDER BY Id DESC"))
+            {
+                while (reader.Read()) list.Add(SqlHelper.ToEntity<Customer>(reader));
+            }
+            return list;
+        }
+
+        /// <summary>删除虚拟会员：保留其已发布的评价与问答，仅解除发布者关联</summary>
+        public void DeleteVirtual(int id)
+        {
+            SqlHelper.ExecuteNonQuery(
+                "UPDATE dbo.ProductReviews SET CustomerId = NULL WHERE CustomerId = @Id;" +
+                "UPDATE dbo.ProductQuestions SET CustomerId = NULL WHERE CustomerId = @Id;" +
+                "DELETE FROM dbo.Customers WHERE Id = @Id AND IsVirtual = 1",
+                SqlHelper.Param("@Id", id));
         }
 
         public void UpdateLastOrder(int customerId)

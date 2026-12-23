@@ -39,6 +39,7 @@
     List<ProductSpec> specs = ViewData["Specs"] as List<ProductSpec> ?? new List<ProductSpec>();
     List<ProductReview> reviews = ViewData["Reviews"] as List<ProductReview> ?? new List<ProductReview>();
     ReviewSummary summary = ViewData["ReviewSummary"] as ReviewSummary ?? new ReviewSummary();
+    List<ProductQuestion> questions = ViewData["Questions"] as List<ProductQuestion> ?? new List<ProductQuestion>();
     List<Product> related = ViewData["Related"] as List<Product> ?? new List<Product>();
     bool wishlisted = Convert.ToBoolean(ViewData["Wishlisted"]);
     string provider = product.VideoProvider ?? string.Empty;
@@ -237,6 +238,40 @@
         <p><label>Review Title</label><br /><input type="text" name="title" /></p>
         <p><label>Your Review</label><br /><textarea name="content" rows="4" cols="60"></textarea></p>
         <p><input type="submit" class="btn primary" value="Submit Review" /></p>
+    }
+</div>
+
+<div class="description">
+    <div class="section-head" style="margin-top:0;"><h2>Product Q&amp;A (@questions.Count)</h2></div>
+    <p class="muted">Questions buyers ask before ordering, answered by our team.</p>
+    @foreach (ProductQuestion q in questions)
+    {
+        <div class="qa-item">
+            <div class="review-head">
+                <div><span class="qa-question">Q: @q.Question</span></div>
+                <span class="review-meta">@q.CustomerName @(string.IsNullOrEmpty(q.Country) ? "" : "· " + q.Country) &middot; @q.CreatedOn.ToString("yyyy-MM-dd")</span>
+            </div>
+            @if (!string.IsNullOrEmpty(q.Answer))
+            {
+                <div class="qa-answer"><strong>A:</strong> @q.Answer</div>
+                <div class="review-meta" style="margin-top:6px;">Answered by TradeMall Team</div>
+            }
+        </div>
+    }
+    @if (questions.Count == 0)
+    {
+        <p class="muted">No questions yet. Ask us anything about this product before ordering.</p>
+    }
+
+    <h3 style="margin-top:24px;">Ask a Question</h3>
+    @using (Html.BeginForm("AskQuestion", "Review", FormMethod.Post))
+    {
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="productId" value="@product.Id" />
+        <p><label>Your Name</label><br /><input type="text" name="name" /></p>
+        <p><label>Email (optional)</label><br /><input type="text" name="email" /></p>
+        <p><label>Your Question</label><br /><textarea name="question" rows="3" cols="60" required placeholder="e.g. What is the unit weight and delivery lead time?"></textarea></p>
+        <p><input type="submit" class="btn primary" value="Submit Question" /></p>
     }
 </div>
 

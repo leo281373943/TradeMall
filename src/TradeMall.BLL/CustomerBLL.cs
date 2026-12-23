@@ -15,6 +15,18 @@ namespace TradeMall.BLL
         public Customer GetById(int id) { return id > 0 ? _dal.GetById(id) : null; }
         public Customer GetByEmail(string email) { return string.IsNullOrEmpty(email) ? null : _dal.GetByEmail(email); }
 
+        /// <summary>新增运营虚拟会员：邮箱必填且唯一，无密码不可登录前台</summary>
+        public Customer AddVirtual(string email, string name, string country)
+        {
+            if (!StringHelper.IsValidEmail(email)) throw new ArgumentException("请填写有效的邮箱");
+            if (string.IsNullOrEmpty(name) || name.Trim().Length == 0) throw new ArgumentException("请填写虚拟会员姓名");
+            if (_dal.GetByEmail(email.Trim()) != null) throw new ArgumentException("该邮箱已存在");
+            int id = _dal.AddVirtual(email.Trim().ToLowerInvariant(), name.Trim(), country == null ? "" : country.Trim());
+            return _dal.GetById(id);
+        }
+
+        public System.Collections.Generic.List<Customer> GetVirtuals() { return _dal.GetVirtuals(); }
+
         /// <summary>
         /// 使用邮箱注册客户。
         /// 若邮箱已设置密码则拒绝（防止未验密登录已有账号）；

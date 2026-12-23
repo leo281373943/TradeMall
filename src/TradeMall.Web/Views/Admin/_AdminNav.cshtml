@@ -9,6 +9,7 @@
     bool canPayments = AdminPermissions.Has(perms, "payments");
     bool canPaymentSettings = AdminPermissions.Has(perms, "paymentsettings");
     bool canReviews = AdminPermissions.Has(perms, "reviews");
+    bool canQuestions = AdminPermissions.Has(perms, "questions");
     bool canInquiries = AdminPermissions.Has(perms, "inquiries");
     bool canSubscribers = AdminPermissions.Has(perms, "subscribers");
     bool canProducts = AdminPermissions.Has(perms, "products");
@@ -34,7 +35,7 @@
         <a class="@(action == "Index" ? "active" : "")" href="@Url.Action("Index", "Admin")">数据看板</a>
     }
 
-    @if (canOrders || canPayments || canPaymentSettings || canReviews || canInquiries || canSubscribers)
+    @if (canOrders || canPayments || canPaymentSettings || canReviews || canQuestions || canInquiries || canSubscribers)
     {
         <div class="admin-nav-group">订单与服务</div>
     }
@@ -53,6 +54,10 @@
     @if (canReviews)
     {
         <a class="@(action == "Reviews" ? "active" : "")" href="@Url.Action("Reviews", "Admin")">评价审核</a>
+    }
+    @if (canQuestions)
+    {
+        <a class="@(action == "Questions" ? "active" : "")" href="@Url.Action("Questions", "Admin")">产品问答</a>
     }
     @if (canInquiries)
     {

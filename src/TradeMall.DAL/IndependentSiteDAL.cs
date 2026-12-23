@@ -75,11 +75,12 @@ namespace TradeMall.DAL
         public int Add(ProductReview review)
         {
             string sql = @"INSERT INTO dbo.ProductReviews
-                (ProductId, CustomerName, CustomerEmail, Rating, Title, Content, IsVerifiedPurchase, Status, CreatedOn)
-                VALUES (@ProductId, @CustomerName, @CustomerEmail, @Rating, @Title, @Content, @Verified, @Status, GETDATE());
+                (ProductId, CustomerId, CustomerName, CustomerEmail, Rating, Title, Content, IsVerifiedPurchase, Status, CreatedOn)
+                VALUES (@ProductId, @CustomerId, @CustomerName, @CustomerEmail, @Rating, @Title, @Content, @Verified, @Status, GETDATE());
                 SELECT CAST(SCOPE_IDENTITY() AS INT);";
             return Convert.ToInt32(SqlHelper.ExecuteScalar(sql,
                 SqlHelper.Param("@ProductId", review.ProductId),
+                SqlHelper.Param("@CustomerId", review.CustomerId),
                 SqlHelper.Param("@CustomerName", review.CustomerName),
                 SqlHelper.Param("@CustomerEmail", review.CustomerEmail),
                 SqlHelper.Param("@Rating", review.Rating),
@@ -387,6 +388,91 @@ namespace TradeMall.DAL
                 while (reader.Read()) list.Add(SqlHelper.ToEntity<NewsletterSubscriber>(reader));
             }
             return list;
+        }
+    }
+
+    /// <summary>产品问答数据访问</summary>
+    public class ProductQuestionDAL
+    {
+        private const string SelectSql = @"SELECT q.*, p.Name AS ProductName, p.Slug AS ProductSlug,
+                                                  ISNULL(c.IsVirtual, 0) AS IsVirtual
+                                           FROM dbo.ProductQuestions q
+                                           LEFT JOIN dbo.Products p ON p.Id = q.ProductId
+                                           LEFT JOIN dbo.Customers c ON c.Id = q.CustomerId";
+
+        public List<ProductQuestion> GetByProduct(int productId, int status = (int)QuestionStatus.Approved)
+        {
+            List<ProductQuestion> list = new List<ProductQuestion>();
+            using (SqlDataReader reader = SqlHelper.ExecuteReader(
+                SelectSql + " WHERE q.ProductId = @ProductId AND q.Status = @Status ORDER BY q.CreatedOn DESC",
+                SqlHelper.Param("@ProductId", productId), SqlHelper.Param("@Status", status)))
+            {
+                while (reader.Read()) list.Add(SqlHelper.ToEntity<ProductQuestion>(reader));
+            }
+            return list;
+        }
+
+        public List<ProductQuestion> GetPaged(int pageIndex, int pageSize, out int totalCount, int statusFilter)
+        {
+            string where = statusFilter >= 0 ? "WHERE q.Status = @Status" : string.Empty;
+            totalCount = Convert.ToInt32(SqlHelper.ExecuteScalar(
+                "SELECT COUNT(*) FROM dbo.ProductQuestions q " + where,
+                statusFilter >= 0 ? SqlHelper.Param("@Status", statusFilter) : null));
+            int start = (pageIndex - 1) * pageSize + 1;
+            int end = pageIndex * pageSize;
+            string sql = @"SELECT * FROM (
+                              SELECT q.*, p.Name AS ProductName, p.Slug AS ProductSlug,
+                                     ISNULL(c.IsVirtual, 0) AS IsVirtual,
+                                     ROW_NUMBER() OVER (ORDER BY q.CreatedOn DESC) AS RowNum
+                              " + SelectSql.Substring(SelectSql.IndexOf("FROM")) + " " + where + @"
+                           ) AS Paged WHERE RowNum BETWEEN @Start AND @End ORDER BY RowNum";
+            List<SqlParameter> ps = new List<SqlParameter>();
+            if (statusFilter >= 0) ps.Add(SqlHelper.Param("@Status", statusFilter));
+            ps.Add(SqlHelper.Param("@Start", start));
+            ps.Add(SqlHelper.Param("@End", end));
+            List<ProductQuestion> list = new List<ProductQuestion>();
+            using (SqlDataReader reader = SqlHelper.ExecuteReader(sql, ps.ToArray()))
+            {
+                while (reader.Read()) list.Add(SqlHelper.ToEntity<ProductQuestion>(reader));
+            }
+            return list;
+        }
+
+        public int Add(ProductQuestion q)
+        {
+            string sql = @"INSERT INTO dbo.ProductQuestions
+                (ProductId, CustomerId, CustomerName, CustomerEmail, Country, Question, Answer, Status, CreatedOn, AnsweredOn)
+                VALUES (@ProductId, @CustomerId, @CustomerName, @CustomerEmail, @Country, @Question, @Answer, @Status,
+                        GETDATE(), CASE WHEN @Answer IS NULL THEN NULL ELSE GETDATE() END);
+                SELECT CAST(SCOPE_IDENTITY() AS INT);";
+            return Convert.ToInt32(SqlHelper.ExecuteScalar(sql,
+                SqlHelper.Param("@ProductId", q.ProductId),
+                SqlHelper.Param("@CustomerId", q.CustomerId),
+                SqlHelper.Param("@CustomerName", q.CustomerName),
+                SqlHelper.Param("@CustomerEmail", q.CustomerEmail),
+                SqlHelper.Param("@Country", q.Country),
+                SqlHelper.Param("@Question", q.Question),
+                SqlHelper.Param("@Answer", q.Answer),
+                SqlHelper.Param("@Status", q.Status)));
+        }
+
+        /// <summary>商家回答并发布/更新状态</summary>
+        public void Answer(int id, string answer, int status)
+        {
+            SqlHelper.ExecuteNonQuery(
+                "UPDATE dbo.ProductQuestions SET Answer = @Answer, Status = @Status, AnsweredOn = GETDATE() WHERE Id = @Id",
+                SqlHelper.Param("@Id", id), SqlHelper.Param("@Answer", answer), SqlHelper.Param("@Status", status));
+        }
+
+        public void SetStatus(int id, int status)
+        {
+            SqlHelper.ExecuteNonQuery("UPDATE dbo.ProductQuestions SET Status = @Status WHERE Id = @Id",
+                SqlHelper.Param("@Id", id), SqlHelper.Param("@Status", status));
+        }
+
+        public void Delete(int id)
+        {
+            SqlHelper.ExecuteNonQuery("DELETE FROM dbo.ProductQuestions WHERE Id = @Id", SqlHelper.Param("@Id", id));
         }
     }
 }

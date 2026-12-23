@@ -9,6 +9,7 @@ namespace TradeMall.Web.Controllers
     public class ReviewController : BaseController
     {
         private readonly ProductReviewBLL _bll = new ProductReviewBLL();
+        private readonly ProductQuestionBLL _questionBll = new ProductQuestionBLL();
         private readonly ProductBLL _productBll = new ProductBLL();
         private readonly OrderBLL _orderBll = new OrderBLL();
 
@@ -32,6 +33,31 @@ namespace TradeMall.Web.Controllers
             catch (System.Exception)
             {
                 TempData["Error"] = "We could not submit your review. Please check your input and try again.";
+            }
+            Product product = _productBll.GetById(productId);
+            if (product == null) return RedirectToAction("List", "Product");
+            return RedirectToRoute("ProductDetail", new { slug = product.Slug });
+        }
+
+        /// <summary>买家产品提问（进入待审核，商家回答并发布后前台显示）</summary>
+        [HttpPost]
+        public ActionResult AskQuestion(int productId, string name, string email, string country, string question)
+        {
+            if (!FormGuard.Allow("question", Request.UserHostAddress))
+                TempData["Error"] = "Too many questions submitted recently. Please try again later.";
+            else
+            try
+            {
+                Customer customer = CurrentCustomer;
+                string submitName = string.IsNullOrEmpty(name) && customer != null ? customer.Name : name;
+                string submitEmail = string.IsNullOrEmpty(email) && customer != null ? customer.Email : email;
+                string submitCountry = string.IsNullOrEmpty(country) && customer != null ? customer.Country : country;
+                _questionBll.Submit(productId, submitName, submitEmail, submitCountry, question);
+                TempData["Message"] = "Thank you! Your question has been submitted and will be answered by our team.";
+            }
+            catch (System.Exception)
+            {
+                TempData["Error"] = "We could not submit your question. Please check your input and try again.";
             }
             Product product = _productBll.GetById(productId);
             if (product == null) return RedirectToAction("List", "Product");

@@ -27,6 +27,7 @@ namespace TradeMall.Common
             { "payments", "西联汇款核验" },
             { "paymentsettings", "支付设置" },
             { "reviews", "评价审核" },
+            { "questions", "产品问答" },
             { "inquiries", "询价留言" },
             { "subscribers", "邮件订阅" },
             { "products", "商品管理" },
@@ -46,7 +47,7 @@ namespace TradeMall.Common
         private static readonly Dictionary<string, string> GroupCodes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             { "总览与系统", "dashboard,auditlogs,admins,changepassword" },
-            { "订单与服务", "orders,payments,paymentsettings,reviews,inquiries,subscribers" },
+            { "订单与服务", "orders,payments,paymentsettings,reviews,questions,inquiries,subscribers" },
             { "商品与营销", "products,categories,coupons,banners,media,currencies" },
             { "会员管理", "members,memberlevels" },
             { "分销管理", "distributors,commissionrules,commissions,withdrawals" }
@@ -59,7 +60,10 @@ namespace TradeMall.Common
             { "Orders", "orders" }, { "Ship", "orders" }, { "Complete", "orders" }, { "CancelOrder", "orders" }, { "ExportOrders", "orders" },
             { "Payments", "payments" }, { "VerifyPayment", "payments" },
             { "PaymentSettings", "paymentsettings" },
-            { "Reviews", "reviews" }, { "ReviewStatus", "reviews" }, { "DeleteReview", "reviews" },
+            { "Reviews", "reviews" }, { "ReviewStatus", "reviews" }, { "DeleteReview", "reviews" }, { "PublishReview", "reviews" },
+            { "Questions", "questions" }, { "PublishQuestion", "questions" }, { "AnswerQuestion", "questions" },
+            { "QuestionStatus", "questions" }, { "DeleteQuestion", "questions" },
+            { "AddVirtualMember", "members" }, { "DeleteVirtualMember", "members" },
             { "Inquiries", "inquiries" }, { "InquiryStatus", "inquiries" }, { "DeleteInquiry", "inquiries" },
             { "Subscribers", "subscribers" },
             { "Products", "products" }, { "EditProduct", "products" }, { "DeleteProduct", "products" }, { "ToggleProduct", "products" },

@@ -318,8 +318,15 @@ namespace TradeMall.DAL
         /* -------------------- 后台会员列表 -------------------- */
         public List<MemberListItem> GetMemberList(int pageIndex, int pageSize, out int totalCount)
         {
+            return GetMemberList(pageIndex, pageSize, out totalCount, -1);
+        }
+
+        /// <summary>virtualFilter: -1 全部，0 仅真实会员，1 仅虚拟会员</summary>
+        public List<MemberListItem> GetMemberList(int pageIndex, int pageSize, out int totalCount, int virtualFilter)
+        {
             List<MemberListItem> list = new List<MemberListItem>();
-            totalCount = Convert.ToInt32(SqlHelper.ExecuteScalar("SELECT COUNT(*) FROM dbo.Customers"));
+            string where = virtualFilter == 0 ? "WHERE IsVirtual = 0" : (virtualFilter == 1 ? "WHERE IsVirtual = 1" : "");
+            totalCount = Convert.ToInt32(SqlHelper.ExecuteScalar("SELECT COUNT(*) FROM dbo.Customers " + where));
             if (pageIndex < 1) pageIndex = 1;
             int start = (pageIndex - 1) * pageSize + 1;
             int end = pageIndex * pageSize;
@@ -329,6 +336,7 @@ namespace TradeMall.DAL
                                      ROW_NUMBER() OVER (ORDER BY c.Id DESC) AS RowNum
                               FROM dbo.Customers c
                               LEFT JOIN dbo.MemberLevels l ON l.Id = c.LevelId
+                              " + where + @"
                            ) AS Paged WHERE RowNum BETWEEN @Start AND @End ORDER BY RowNum";
             using (SqlDataReader reader = SqlHelper.ExecuteReader(sql,
                 SqlHelper.Param("@Start", start), SqlHelper.Param("@End", end)))

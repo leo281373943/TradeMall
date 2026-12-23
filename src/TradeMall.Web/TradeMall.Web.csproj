@@ -78,6 +78,7 @@
     <Compile Include="Controllers\AdminController.cs" />
     <Compile Include="Controllers\AdminCatalogController.cs" />
     <Compile Include="Controllers\AdminMemberController.cs" />
+    <Compile Include="Controllers\AdminVirtualContentController.cs" />
     <Compile Include="Controllers\AdminUploadController.cs" />
     <Compile Include="Controllers\AdminRolesController.cs" />
     <Compile Include="Controllers\BaseController.cs" />
@@ -167,6 +168,7 @@
     <Content Include="Views\Admin\PaymentSettings.cshtml" />
     <Content Include="Views\Admin\Payments.cshtml" />
     <Content Include="Views\Admin\Products.cshtml" />
+    <Content Include="Views\Admin\Questions.cshtml" />
     <Content Include="Views\Admin\Reviews.cshtml" />
     <Content Include="Views\Admin\Subscribers.cshtml" />
     <Content Include="Views\Admin\_AdminNav.cshtml" />

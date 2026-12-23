@@ -250,6 +250,7 @@ CREATE TABLE dbo.Customers
     Country     NVARCHAR(100) NULL,
     PasswordHash NVARCHAR(200) NULL,
     IsActive    BIT NOT NULL DEFAULT(1),
+    IsVirtual   BIT NOT NULL DEFAULT(0),   -- 1 表示运营虚拟会员（不可登录，仅用于发布评价/问答）
     CreatedOn   DATETIME NOT NULL DEFAULT(GETDATE()),
     LastOrderOn DATETIME NULL,
     CONSTRAINT PK_Customers PRIMARY KEY CLUSTERED (Id),

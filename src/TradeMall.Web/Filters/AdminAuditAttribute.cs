@@ -192,8 +192,11 @@ namespace TradeMall.Web.Filters
             if (action == "Media" || action == "MediaPicker" || action == "Upload" ||
                 action == "UploadMulti" || action == "DeleteImage") return "图片素材";
             if (action == "Members" || action == "AdjustPoints" || action == "MemberPoints" ||
-                action == "MemberLevels" || action == "SaveMemberLevels" || action == "SaveMemberLevel") return "会员管理";
-            if (action == "Reviews" || action == "ReviewStatus" || action == "DeleteReview" ||
+                action == "MemberLevels" || action == "SaveMemberLevels" || action == "SaveMemberLevel" ||
+                action == "AddVirtualMember" || action == "DeleteVirtualMember") return "会员管理";
+            if (action == "Reviews" || action == "ReviewStatus" || action == "DeleteReview" || action == "PublishReview" ||
+                action == "Questions" || action == "PublishQuestion" || action == "AnswerQuestion" ||
+                action == "QuestionStatus" || action == "DeleteQuestion" ||
                 action == "Inquiries" || action == "InquiryStatus" || action == "DeleteInquiry" ||
                 action == "Subscribers") return "订单与服务";
             if (action == "Products" || action == "EditProduct" || action == "DeleteProduct" ||

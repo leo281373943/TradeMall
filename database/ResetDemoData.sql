@@ -16,9 +16,13 @@ BEGIN TRAN;
     DELETE FROM dbo.OrderItems;
     DELETE FROM dbo.Orders;
     DELETE FROM dbo.CustomerAddresses;
+    -- 清理测试期间产生的待审问答与孤立提问，保留已发布的运营问答
+    DELETE FROM dbo.ProductQuestions WHERE Status <> 1;
+    DELETE FROM dbo.ProductQuestions WHERE CustomerId IS NOT NULL AND CustomerId NOT IN (SELECT Id FROM dbo.Customers);
     DELETE FROM dbo.Referrals WHERE Id > 1;
     DELETE FROM dbo.Distributors WHERE Id > 1;
-    DELETE FROM dbo.Customers WHERE Id > 2;
+    -- 虚拟会员为运营信任内容（评价/问答的发布者），重置演示数据时保留，避免前台展示失真
+    DELETE FROM dbo.Customers WHERE Id > 2 AND IsVirtual = 0;
 
     UPDATE dbo.Customers SET LevelId = 1, PointsBalance = 0, TotalSpent = 0, LastOrderOn = NULL WHERE Id IN (1, 2);
     UPDATE dbo.Distributors SET LevelId = 1, Status = 1, TotalSales = 798.00, TotalOrders = 4,

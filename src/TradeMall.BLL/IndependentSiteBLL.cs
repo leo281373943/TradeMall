@@ -50,6 +50,28 @@ namespace TradeMall.BLL
             return _dal.Add(review);
         }
 
+        /// <summary>后台发布虚拟会员评价（直接通过审核，前台与真实评价一致展示）</summary>
+        public int PublishVirtual(int productId, int customerId, int rating, string title, string content, bool verified)
+        {
+            if (productId <= 0) throw new ArgumentException("请选择商品");
+            Customer customer = new CustomerDAL().GetById(customerId);
+            if (customer == null || !customer.IsVirtual) throw new ArgumentException("请选择有效的虚拟会员");
+            if (rating < 1 || rating > 5) throw new ArgumentException("请选择 1-5 星评分");
+            if (string.IsNullOrEmpty(content) || content.Trim().Length < 5) throw new ArgumentException("评价内容至少 5 个字符");
+
+            ProductReview review = new ProductReview();
+            review.ProductId = productId;
+            review.CustomerId = customer.Id;
+            review.CustomerName = customer.Name;
+            review.CustomerEmail = customer.Email;
+            review.Rating = rating;
+            review.Title = title == null ? string.Empty : title.Trim();
+            review.Content = HtmlSanitizer.PlainText(content.Trim());
+            review.IsVerifiedPurchase = verified;
+            review.Status = (int)ReviewStatus.Approved;
+            return _dal.Add(review);
+        }
+
         public void SetStatus(int id, int status)
         {
             _dal.SetStatus(id, status);
@@ -191,5 +213,71 @@ namespace TradeMall.BLL
         }
 
         public List<NewsletterSubscriber> GetSubscribers() { return _dal.GetSubscribers(); }
+    }
+
+    /// <summary>产品问答业务逻辑</summary>
+    public class ProductQuestionBLL
+    {
+        private readonly ProductQuestionDAL _dal = new ProductQuestionDAL();
+
+        public List<ProductQuestion> GetByProduct(int productId)
+        {
+            return _dal.GetByProduct(productId, (int)QuestionStatus.Approved);
+        }
+
+        public List<ProductQuestion> GetPaged(int pageIndex, int pageSize, out int totalCount, int statusFilter)
+        {
+            return _dal.GetPaged(pageIndex, pageSize, out totalCount, statusFilter);
+        }
+
+        /// <summary>前台买家提问（进入待审核，后台回答并审核通过后前台展示）</summary>
+        public int Submit(int productId, string name, string email, string country, string question)
+        {
+            if (productId <= 0) throw new ArgumentException("产品无效");
+            if (string.IsNullOrEmpty(name) || name.Trim().Length < 2) throw new ArgumentException("Please enter your name");
+            if (string.IsNullOrEmpty(question) || question.Trim().Length < 5) throw new ArgumentException("Please enter your question (at least 5 characters)");
+            if (question.Trim().Length > 2000) throw new ArgumentException("Question is too long");
+            if (!string.IsNullOrEmpty(email) && !StringHelper.IsValidEmail(email))
+                throw new ArgumentException("Please enter a valid email address");
+
+            ProductQuestion q = new ProductQuestion();
+            q.ProductId = productId;
+            q.CustomerName = HtmlSanitizer.PlainText(name.Trim());
+            q.CustomerEmail = string.IsNullOrEmpty(email) ? null : email.Trim();
+            q.Country = country == null ? "" : HtmlSanitizer.PlainText(country.Trim());
+            q.Question = HtmlSanitizer.PlainText(question.Trim());
+            q.Status = (int)QuestionStatus.Pending;
+            return _dal.Add(q);
+        }
+
+        /// <summary>后台发布虚拟会员问答（含商家回答，直接通过审核）</summary>
+        public int PublishVirtual(int productId, int customerId, string question, string answer)
+        {
+            if (productId <= 0) throw new ArgumentException("请选择商品");
+            Customer customer = new CustomerDAL().GetById(customerId);
+            if (customer == null || !customer.IsVirtual) throw new ArgumentException("请选择有效的虚拟会员");
+            if (string.IsNullOrEmpty(question) || question.Trim().Length < 5) throw new ArgumentException("问题内容至少 5 个字符");
+            if (string.IsNullOrEmpty(answer) || answer.Trim().Length < 5) throw new ArgumentException("请填写商家回答（至少 5 个字符）");
+
+            ProductQuestion q = new ProductQuestion();
+            q.ProductId = productId;
+            q.CustomerId = customer.Id;
+            q.CustomerName = customer.Name;
+            q.CustomerEmail = customer.Email;
+            q.Country = customer.Country;
+            q.Question = HtmlSanitizer.PlainText(question.Trim());
+            q.Answer = HtmlSanitizer.PlainText(answer.Trim());
+            q.Status = (int)QuestionStatus.Approved;
+            return _dal.Add(q);
+        }
+
+        public void Answer(int id, string answer, int status)
+        {
+            if (string.IsNullOrEmpty(answer) || answer.Trim().Length < 2) throw new ArgumentException("请填写回答内容");
+            _dal.Answer(id, HtmlSanitizer.PlainText(answer.Trim()), status);
+        }
+
+        public void SetStatus(int id, int status) { _dal.SetStatus(id, status); }
+        public void Delete(int id) { _dal.Delete(id); }
     }
 }

@@ -11,6 +11,7 @@ namespace TradeMall.Web.Controllers
     {
         private readonly ProductBLL _productBll = new ProductBLL();
         private readonly ProductReviewBLL _reviewBll = new ProductReviewBLL();
+        private readonly ProductQuestionBLL _questionBll = new ProductQuestionBLL();
 
         /// <summary>产品列表页：支持分类、排序、仅看促销、价格区间与 MOQ 筛选</summary>
         public ActionResult List(string slug, int page = 1, string sort = "", bool deals = false,
@@ -69,6 +70,7 @@ namespace TradeMall.Web.Controllers
             ViewData["Specs"] = product.Specs;
             ViewData["Reviews"] = _reviewBll.GetByProduct(product.Id);
             ViewData["ReviewSummary"] = _reviewBll.GetSummary(product.Id);
+            ViewData["Questions"] = _questionBll.GetByProduct(product.Id);
             ViewData["Related"] = _productBll.GetRelated(product.Id, product.CategoryId, 4);
             ViewData["Wishlisted"] = _wishlistBll.IsInWishlist(WishlistCustomerId, WishlistSessionId, product.Id);
 

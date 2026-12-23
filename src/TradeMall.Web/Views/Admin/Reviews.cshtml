@@ -3,11 +3,64 @@
 @using TradeMall.Model
 @{
     List<ProductReview> reviews = ViewData["Reviews"] as List<ProductReview> ?? new List<ProductReview>();
+    List<Customer> virtuals = ViewData["VirtualMembers"] as List<Customer> ?? new List<Customer>();
+    List<Product> products = ViewData["Products"] as List<Product> ?? new List<Product>();
     int total = Convert.ToInt32(ViewData["TotalCount"]);
     int page = Convert.ToInt32(ViewData["PageIndex"]);
     int status = Convert.ToInt32(ViewData["Status"]);
 }
 <div class="admin-page-head"><h1>评价审核</h1></div>
+
+<div class="admin-card" style="margin-bottom:16px;">
+    <h3>发布虚拟会员评价（前台与真实会员评价一致展示）</h3>
+    <p class="muted">选择虚拟会员与商品后发布，评价直接通过审核并计入商品评分；可用于补充真实买家的使用反馈，增强信任度。</p>
+    @if (virtuals.Count == 0 || products.Count == 0)
+    {
+        <p style="color:#b91c1c;">请先在「会员管理 → 虚拟会员」添加虚拟会员，并确保已有商品。</p>
+    }
+    else
+    {
+        using (Html.BeginForm("PublishReview", "Admin", FormMethod.Post, new { @class = "inline-form" }))
+        {
+            @Html.AntiForgeryToken()
+            <label>虚拟会员
+                <select name="customerId" required>
+                    @foreach (Customer c in virtuals)
+                    {
+                        <option value="@c.Id">@c.Name（@c.Email）</option>
+                    }
+                </select>
+            </label>
+            <label>商品
+                <select name="productId" required>
+                    @foreach (Product p in products)
+                    {
+                        <option value="@p.Id">@p.Name</option>
+                    }
+                </select>
+            </label>
+            <label>评分
+                <select name="rating">
+                    <option value="5">5 星</option>
+                    <option value="4">4 星</option>
+                    <option value="3">3 星</option>
+                    <option value="2">2 星</option>
+                    <option value="1">1 星</option>
+                </select>
+            </label>
+            <label>已验证购买
+                <select name="verified">
+                    <option value="true">是（显示 Verified Purchase）</option>
+                    <option value="false">否</option>
+                </select>
+            </label>
+            <label style="flex:1 1 220px;">标题<input type="text" name="title" placeholder="如 Great quality for resale" /></label>
+            <label style="flex:1 1 100%;">评价内容<textarea name="content" rows="3" required placeholder="以英文填写真实买家口吻的使用体验，至少 5 个字符..."></textarea></label>
+            <input type="submit" class="btn primary btn-sm" value="发布评价" />
+        }
+    }
+</div>
+
 <div class="action-bar">
     <a class="btn btn-sm @(status == -1 ? "primary" : "")" href="@Url.Action("Reviews", "Admin", new { status = -1 })">全部</a>
     <a class="btn btn-sm @(status == 0 ? "primary" : "")" href="@Url.Action("Reviews", "Admin", new { status = 0 })">待审核</a>

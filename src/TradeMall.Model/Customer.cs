@@ -15,6 +15,8 @@ namespace TradeMall.Model
         public string Country { get; set; }
         public string PasswordHash { get; set; }
         public bool IsActive { get; set; }
+        /// <summary>运营虚拟会员：不可登录前台，仅用于发布评价与产品问答</summary>
+        public bool IsVirtual { get; set; }
         public DateTime CreatedOn { get; set; }
         public DateTime? LastOrderOn { get; set; }
 

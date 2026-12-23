@@ -11,13 +11,14 @@ namespace TradeMall.Web.Controllers
     {
         private readonly MemberBLL _memberBll = new MemberBLL();
 
-        public ActionResult Members(int page = 1)
+        public ActionResult Members(int page = 1, int v = -1)
         {
             int total;
-            List<MemberListItem> members = _memberBll.GetMemberList(page, 20, out total);
+            List<MemberListItem> members = _memberBll.GetMemberList(page, 20, out total, v);
             ViewData["Members"] = members;
             ViewData["TotalCount"] = total;
             ViewData["PageIndex"] = page;
+            ViewData["VirtualFilter"] = v;
             ViewData["Levels"] = _memberBll.GetLevels(false);
             return View();
         }
