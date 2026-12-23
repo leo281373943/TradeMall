@@ -5,6 +5,12 @@
     List<ProductQuestion> questions = ViewData["Questions"] as List<ProductQuestion> ?? new List<ProductQuestion>();
     List<Customer> virtuals = ViewData["VirtualMembers"] as List<Customer> ?? new List<Customer>();
     List<Product> products = ViewData["Products"] as List<Product> ?? new List<Product>();
+    List<Category> categories = ViewData["Categories"] as List<Category> ?? new List<Category>();
+    Dictionary<string, string> categoryNames = new Dictionary<string, string>();
+    foreach (Category cat in categories)
+    {
+        categoryNames[cat.Id.ToString()] = cat.Name;
+    }
     int total = Convert.ToInt32(ViewData["TotalCount"]);
     int page = Convert.ToInt32(ViewData["PageIndex"]);
     int status = Convert.ToInt32(ViewData["Status"]);
@@ -32,14 +38,35 @@
                     }
                 </select>
             </label>
-            <label>商品
-                <select name="productId" required>
-                    @foreach (Product p in products)
-                    {
-                        <option value="@p.Id">@p.Name</option>
-                    }
-                </select>
-            </label>
+            <div class="admin-product-picker" style="flex:1 1 100%;">
+                <div class="picker-row">
+                    <label>先选商品分类
+                        <select data-role="category">
+                            <option value="">全部分类</option>
+                            @foreach (Category cat in categories)
+                            {
+                                <option value="@cat.Id" data-parent="@cat.ParentId">@(cat.ParentId > 0 ? "└ " : "")@cat.Name</option>
+                            }
+                        </select>
+                    </label>
+                    <label>或输入关键词搜索商品
+                        <input type="text" data-role="keyword" placeholder="输入商品名称 / 型号" />
+                    </label>
+                    <button type="button" class="btn btn-sm" data-role="clear">清除筛选</button>
+                </div>
+                <label class="picker-product-label">目标商品
+                    <select name="productId" data-role="product" required>
+                        <option value="">— 请选择商品 —</option>
+                        @foreach (Product p in products)
+                        {
+                            string catName = categoryNames.ContainsKey(p.CategoryId.ToString()) ? categoryNames[p.CategoryId.ToString()] : "";
+                            string searchText = p.Name + " " + p.Slug + " " + p.ModelNumber + " " + catName;
+                            <option value="@p.Id" data-category="@p.CategoryId" data-search="@searchText">@p.Name@(string.IsNullOrEmpty(catName) ? "" : "（" + catName + "）")</option>
+                        }
+                    </select>
+                </label>
+                <div class="picker-hint" data-role="hint">当前可选 @products.Count 件商品</div>
+            </div>
             <label style="flex:1 1 100%;">买家提问<textarea name="question" rows="2" required placeholder="如 What is the unit weight and shipping lead time?"></textarea></label>
             <label style="flex:1 1 100%;">商家回答<textarea name="answer" rows="3" required placeholder="用英文填写详细、专业的回答，提升买家下单信心..."></textarea></label>
             <input type="submit" class="btn primary btn-sm" value="发布问答" />

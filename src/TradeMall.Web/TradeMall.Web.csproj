@@ -139,6 +139,7 @@
     <Content Include="Scripts\richtext.js" />
     <Content Include="Scripts\admin-upload.js" />
     <Content Include="Scripts\country-select.js" />
+    <Content Include="Scripts\admin-product-picker.js" />
     <Content Include="Scripts\password-toggle.js" />
     <Content Include="Scripts\image-enhance.js" />
     <Content Include="Views\Admin\Banners.cshtml" />

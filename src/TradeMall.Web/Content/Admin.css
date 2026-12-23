@@ -285,3 +285,10 @@ input[type=text]:focus, input[type=password]:focus, input[type=number]:focus, te
 .qa-answer { margin-top: 8px; padding: 8px 12px; background: #f0f7ff; border-left: 3px solid #2563eb; border-radius: 4px; color: #334155; font-size: 13px; }
 .qa-reply-form { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; }
 .qa-reply-form input[type=text] { padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 13px; width: 280px; }
+.admin-product-picker { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 12px; align-self: stretch; }
+.admin-product-picker .picker-row { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; margin-bottom: 8px; }
+.admin-product-picker .picker-row label { flex: 1 1 180px; }
+.admin-product-picker .picker-product-label { display: inline-flex; flex-direction: column; width: 100%; }
+.admin-product-picker .picker-product-label select { width: 100%; }
+.admin-product-picker .picker-hint { font-size: 12px; color: #64748b; margin-top: 6px; }
+.admin-product-picker .picker-hint.no-match { color: #b91c1c; }

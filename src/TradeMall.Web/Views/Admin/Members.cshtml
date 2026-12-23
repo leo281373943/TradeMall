@@ -28,7 +28,16 @@
         @Html.AntiForgeryToken()
         <label>姓名：<input type="text" name="name" required placeholder="如 Emily C." /></label>
         <label>邮箱：<input type="text" name="email" required placeholder="如 emily@example.com" /></label>
-        <label>国家：<input type="text" name="country" placeholder="如 United States" /></label>
+        <label>国家（可选）
+            @Html.Partial("_CountrySelect", "", new ViewDataDictionary {
+                { "Id", "AdminVirtualCountry" },
+                { "Name", "Country" },
+                { "Placeholder", "— 请选择国家/地区（可选）—" },
+                { "OtherText", "其他（手动填写）" },
+                { "OtherPlaceholder", "输入国家/地区名称" },
+                { "ShowChineseName", true }
+            })
+        </label>
         <input type="submit" class="btn primary btn-sm" value="添加虚拟会员" />
     }
 </div>

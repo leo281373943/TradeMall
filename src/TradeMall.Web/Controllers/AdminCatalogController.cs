@@ -185,7 +185,8 @@ namespace TradeMall.Web.Controllers
             ViewData["Status"] = status;
             ViewData["VirtualMembers"] = new CustomerBLL().GetVirtuals();
             int productTotal;
-            ViewData["Products"] = _productBll.GetAllPaged(1, 200, out productTotal);
+            ViewData["Products"] = _productBll.GetAllPaged(1, 500, out productTotal);
+            ViewData["Categories"] = _categoryBll.GetAll(false);
             return View();
         }
 

@@ -2,16 +2,25 @@
 @using TradeMall.Web.Helpers
 @{
     string selected = Model as string ?? "";
+    string id = ViewData["Id"] as string ?? "Country";
+    string name = ViewData["Name"] as string ?? "Country";
     string css = ViewData["CssClass"] as string ?? "";
+    string placeholder = ViewData["Placeholder"] as string ?? CountryHelper.Placeholder;
+    string otherText = ViewData["OtherText"] as string ?? "Other (enter manually)";
+    string otherPlaceholder = ViewData["OtherPlaceholder"] as string ?? "Enter your country / region";
+    object showChineseObj;
+    bool showChineseName = ViewData.TryGetValue("ShowChineseName", out showChineseObj) && showChineseObj is bool && (bool)showChineseObj;
+    object requiredObj;
+    bool required = ViewData.TryGetValue("Required", out requiredObj) && requiredObj is bool && (bool)requiredObj;
     bool isOther = !string.IsNullOrEmpty(selected)
         && !CountryHelper.Contains(selected)
         && !string.Equals(selected, CountryHelper.OtherValue, StringComparison.OrdinalIgnoreCase);
 }
-<select id="Country" name="Country" class="@css" onchange="countrySelectChange()">
-    @foreach (SelectListItem opt in CountryHelper.SelectItems(selected))
+<select id="@id" name="@name" class="country-select @css" @(required ? "required" : "")>
+    @foreach (SelectListItem opt in CountryHelper.SelectItems(selected, placeholder, otherText, showChineseName))
     {
         <option value="@opt.Value" @(opt.Selected ? "selected" : "")>@opt.Text</option>
     }
 </select>
-<input type="text" id="CountryOther" class="@css" placeholder="Enter your country / region"
+<input type="text" id="@(id)Other" class="country-other @css" placeholder="@otherPlaceholder"
        style="display:@(isOther ? "inline-block" : "none");margin-top:6px;" value="@(isOther ? selected : "")" />

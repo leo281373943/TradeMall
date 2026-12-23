@@ -76,6 +76,7 @@ namespace TradeMall.Web.Controllers
             ViewData["Status"] = status;
             ViewData["VirtualMembers"] = _customerBll.GetVirtuals();
             ViewData["Products"] = GetAdminProductOptions();
+            ViewData["Categories"] = new CategoryBLL().GetAll(false);
             return View();
         }
 
@@ -129,7 +130,7 @@ namespace TradeMall.Web.Controllers
         private List<Product> GetAdminProductOptions()
         {
             int total;
-            return new ProductBLL().GetAllPaged(1, 200, out total);
+            return new ProductBLL().GetAllPaged(1, 500, out total);
         }
     }
 }
