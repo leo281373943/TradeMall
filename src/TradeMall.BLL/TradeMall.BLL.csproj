@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProductVersion>8.0.30703</ProductVersion>
+    <SchemaVersion>2.0</SchemaVersion>
+    <ProjectGuid>{A1000000-0000-0000-0000-000000000004}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <AppDesignerFolder>Properties</AppDesignerFolder>
+    <RootNamespace>TradeMall.BLL</RootNamespace>
+    <AssemblyName>TradeMall.BLL</AssemblyName>
+    <TargetFrameworkVersion>v3.5</TargetFrameworkVersion>
+    <FileAlignment>512</FileAlignment>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Data" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\TradeMall.Common\TradeMall.Common.csproj">
+      <Project>{A1000000-0000-0000-0000-000000000002}</Project>
+      <Name>TradeMall.Common</Name>
+    </ProjectReference>
+    <ProjectReference Include="..\TradeMall.DAL\TradeMall.DAL.csproj">
+      <Project>{A1000000-0000-0000-0000-000000000003}</Project>
+      <Name>TradeMall.DAL</Name>
+    </ProjectReference>
+    <ProjectReference Include="..\TradeMall.Model\TradeMall.Model.csproj">
+      <Project>{A1000000-0000-0000-0000-000000000001}</Project>
+      <Name>TradeMall.Model</Name>
+    </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="AdminAuditBLL.cs" />
+    <Compile Include="AdminBLL.cs" />
+    <Compile Include="AdminRoleBLL.cs" />
+    <Compile Include="CategoryBLL.cs" />
+    <Compile Include="CommissionBLL.cs" />
+    <Compile Include="CustomerBLL.cs" />
+    <Compile Include="DistributorBLL.cs" />
+    <Compile Include="IndependentSiteBLL.cs" />
+    <Compile Include="MemberBLL.cs" />
+    <Compile Include="OrderBLL.cs" />
+    <Compile Include="PaymentBLL.cs" />
+    <Compile Include="ProductBLL.cs" />
+    <Compile Include="WithdrawalBLL.cs" />
+    <Compile Include="Properties\AssemblyInfo.cs" />
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>

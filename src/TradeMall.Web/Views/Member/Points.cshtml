@@ -1,0 +1,73 @@
+﻿@using System
+@using System.Collections.Generic
+@using TradeMall.Model
+@using TradeMall.Web.Helpers
+@{
+    List<MemberPoint> points = ViewData["Points"] as List<MemberPoint> ?? new List<MemberPoint>();
+    int total = Convert.ToInt32(ViewData["TotalCount"]);
+    int page = Convert.ToInt32(ViewData["PageIndex"]);
+    int type = Convert.ToInt32(ViewData["TypeFilter"]);
+    int totalEarned = Convert.ToInt32(ViewData["TotalEarned"]);
+    int totalSpent = Convert.ToInt32(ViewData["TotalSpent"]);
+    int recordCount = Convert.ToInt32(ViewData["RecordCount"]);
+    int pageCount = (int)Math.Ceiling((double)total / 20);
+    Customer customer = ViewData["CurrentCustomer"] as Customer;
+    int balance = customer == null ? 0 : customer.PointsBalance;
+    string c0 = type == 0 ? "active" : "";
+    string c1 = type == 1 ? "active" : "";
+    string c2 = type == 2 ? "active" : "";
+    string c3 = type == 3 ? "active" : "";
+    string c4 = type == 4 ? "active" : "";
+}
+<div class="admin-page-head">
+    <h1>Points History</h1>
+    <a class="btn" href="@Url.Action("Index", "Member")">Back to Member Center</a>
+</div>
+
+<div class="points-summary">
+    <div class="points-stat"><span>Current Balance</span><strong>@balance</strong></div>
+    <div class="points-stat"><span>Total Earned</span><strong class="points-plus">+@totalEarned</strong></div>
+    <div class="points-stat"><span>Redeemed / Reversed</span><strong class="points-minus">-@totalSpent</strong></div>
+    <div class="points-stat"><span>Records</span><strong>@recordCount</strong></div>
+</div>
+
+<div class="points-filters">
+    <a class="@c0" href="@Url.Action("Points", "Member", new { type = 0 })">All</a>
+    <a class="@c1" href="@Url.Action("Points", "Member", new { type = 1 })">Order Earned</a>
+    <a class="@c2" href="@Url.Action("Points", "Member", new { type = 2 })">Coupon Redemption</a>
+    <a class="@c3" href="@Url.Action("Points", "Member", new { type = 3 })">Account Adjustment</a>
+    <a class="@c4" href="@Url.Action("Points", "Member", new { type = 4 })">Order Cancellation</a>
+</div>
+
+@if (points.Count == 0)
+{
+    <p class="muted">No points records found. Points are added when your order payment is verified.</p>
+}
+else
+{
+    <table class="admin-table">
+        <thead><tr><th>Date</th><th>Type</th><th>Change</th><th>Balance</th><th>Order No</th><th>Note</th></tr></thead>
+        <tbody>
+            @foreach (MemberPoint p in points)
+            {
+                <tr>
+                    <td>@p.CreatedOn.ToString("yyyy-MM-dd HH:mm")</td>
+                    <td>@MemberLabel.PointTypeText(p.Type)</td>
+                    <td><strong class="@(p.ChangeAmount >= 0 ? "points-plus" : "points-minus")">@(p.ChangeAmount >= 0 ? "+" : "")@p.ChangeAmount</strong></td>
+                    <td>@p.BalanceAfter</td>
+                    <td>@(string.IsNullOrEmpty(p.RelatedOrderNo) ? "-" : p.RelatedOrderNo)</td>
+                    <td>@MemberLabel.PointRemark(p.Remark)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <div class="pager">
+        @if (page > 1) { <a href="@Url.Action("Points", "Member", new { page = page - 1, type = type })">Prev</a> }
+        @for (int i = 1; i <= pageCount; i++)
+        {
+            if (i == page) { <strong class="current">@i</strong> }
+            else { <a href="@Url.Action("Points", "Member", new { page = i, type = type })">@i</a> }
+        }
+        @if (page < pageCount) { <a href="@Url.Action("Points", "Member", new { page = page + 1, type = type })">Next</a> }
+    </div>
+}

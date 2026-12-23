@@ -1,0 +1,244 @@
+﻿@using System
+@using System.Collections.Generic
+@using System.Text.RegularExpressions
+@using TradeMall.Model
+@functions {
+    private string GetYouTubeId(string url)
+    {
+        if (string.IsNullOrEmpty(url)) return string.Empty;
+        Match watch = Regex.Match(url, @"[?&]v=([^&]+)");
+        if (watch.Success) return watch.Groups[1].Value;
+        Match shortUrl = Regex.Match(url, @"youtu\.be/([^?]+)");
+        if (shortUrl.Success) return shortUrl.Groups[1].Value;
+        Match embed = Regex.Match(url, @"/embed/([^?]+)");
+        if (embed.Success) return embed.Groups[1].Value;
+        return string.Empty;
+    }
+
+    private string GetEmbedUrl(string url, string provider)
+    {
+        if (string.IsNullOrEmpty(url)) return string.Empty;
+        if (provider == "youtube")
+        {
+            string id = GetYouTubeId(url);
+            return string.IsNullOrEmpty(id) ? url : "https://www.youtube.com/embed/" + id;
+        }
+        return url;
+    }
+
+    private string StarString(int rating)
+    {
+        string s = string.Empty;
+        for (int i = 0; i < 5; i++) s += i < rating ? "★" : "☆";
+        return s;
+    }
+}
+@{
+    Product product = ViewData["Product"] as Product;
+    List<ProductImage> images = ViewData["Images"] as List<ProductImage> ?? new List<ProductImage>();
+    List<ProductSpec> specs = ViewData["Specs"] as List<ProductSpec> ?? new List<ProductSpec>();
+    List<ProductReview> reviews = ViewData["Reviews"] as List<ProductReview> ?? new List<ProductReview>();
+    ReviewSummary summary = ViewData["ReviewSummary"] as ReviewSummary ?? new ReviewSummary();
+    List<Product> related = ViewData["Related"] as List<Product> ?? new List<Product>();
+    bool wishlisted = Convert.ToBoolean(ViewData["Wishlisted"]);
+    string provider = product.VideoProvider ?? string.Empty;
+    string embedUrl = GetEmbedUrl(product.VideoUrl, provider);
+    bool hasVideo = !string.IsNullOrEmpty(product.VideoUrl);
+    int moq = product.Moq > 0 ? product.Moq : 1;
+    // 相册去重：主图始终在首位，附加图去掉与主图重复的项
+    List<string> gallery = new List<string>();
+    if (!string.IsNullOrEmpty(product.MainImage))
+    {
+        gallery.Add(product.MainImage);
+    }
+    foreach (ProductImage gi in images)
+    {
+        if (!string.IsNullOrEmpty(gi.ImageUrl) && !gallery.Contains(gi.ImageUrl))
+        {
+            gallery.Add(gi.ImageUrl);
+        }
+    }
+    string stars = string.Empty;
+    if (summary.Count > 0)
+    {
+        int full = (int)Math.Round(summary.AverageRating);
+        for (int s = 0; s < 5; s++)
+        {
+            stars += s < full ? "★" : "☆";
+        }
+    }
+}
+@Html.Raw(ViewData["StructuredData"] as string)
+<h1>@product.Name</h1>
+<p class="model">Model: @(string.IsNullOrEmpty(product.ModelNumber) ? "-" : product.ModelNumber) &middot; SKU: @product.Id &middot; Sold: @product.SoldCount</p>
+@if (summary.Count > 0)
+{
+    <p><span class="rating-stars">@stars</span> <strong>@summary.AverageRating.ToString("0.0")</strong> <span class="rating-count">(@summary.Count reviews)</span></p>
+}
+
+<div class="product-detail">
+    <div class="gallery">
+        <img id="mainImage" class="main-image" src="@product.MainImage" alt="@product.Name" data-zoom="1" title="Click to enlarge" />
+        <div class="thumbnails">
+            @for (int gi = 0; gi < gallery.Count; gi++)
+            {
+                <img class="thumb @(gi == 0 ? "active" : "")" src="@gallery[gi]" data-full="@gallery[gi]"
+                     alt="@product.Name - view @(gi + 1)" onclick="switchImage('@gallery[gi]', this)" />
+            }
+        </div>
+
+        @if (hasVideo)
+        {
+            <p style="margin-top:14px;"><a class="btn btn-sm" href="#productVideo">&#9654; Watch Product Video</a></p>
+            <div class="video-box" id="productVideoBox">
+                <h3>Product Video</h3>
+                @if (provider == "html5")
+                {
+                    <video id="productVideo" width="560" height="315" controls src="@product.VideoUrl"></video>
+                }
+                else
+                {
+                    <iframe id="productVideo" width="560" height="315" src="@embedUrl"
+                            frameborder="0" allowfullscreen></iframe>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="purchase-box">
+        <p class="price-large">
+            @if (product.DiscountPercent > 0) { <span class="price-old">@CurrencyHelper.Format(product.Price)</span> }
+            @CurrencyHelper.Format(product.EffectivePrice)
+            @if (product.DiscountPercent > 0) { <span class="prod-badge badge-sale" style="position:static;vertical-align:middle;">-@product.DiscountPercent%</span> }
+        </p>
+        @if (CurrencyHelper.CurrentCode != "USD")
+        {
+            <p class="muted" style="margin:-4px 0 8px;">Settled in USD ($@product.EffectivePrice.ToString("0.00")); @CurrencyHelper.CurrencyNote (reference rate)</p>
+        }
+        <p class="stock @(product.Stock > 0 ? "" : "out")">@(product.Stock > 0 ? "In stock: " + product.Stock + " units" : "Out of stock")</p>
+        <p class="summary">@product.ShortDescription</p>
+
+        <table class="tier-table">
+            <thead><tr><th>Quantity</th><th>Unit Price</th><th>Note</th></tr></thead>
+            <tbody>
+                <tr><td>@moq - @(moq * 4)</td><td>@CurrencyHelper.Format(product.EffectivePrice)</td><td>Standard wholesale</td></tr>
+                <tr><td>@(moq * 5) - @(moq * 19)</td><td>@CurrencyHelper.Format(product.EffectivePrice * 0.95m)</td><td>5% bulk discount</td></tr>
+                <tr><td>@(moq * 20)+</td><td>@CurrencyHelper.Format(product.EffectivePrice * 0.90m)</td><td>10% bulk discount + custom logo</td></tr>
+            </tbody>
+        </table>
+
+        @if (product.Stock > 0)
+        {
+            <p class="muted">Minimum order quantity (MOQ): <strong>@moq</strong> units</p>
+            using (Html.BeginForm("Add", "Cart", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="productId" value="@product.Id" />
+                <label for="quantity">Quantity</label>
+                <input type="number" id="quantity" name="quantity" value="@moq" min="@moq" max="@product.Stock" />
+                <input type="submit" class="btn primary" value="Add to Cart" />
+            }
+        }
+        <p style="margin-top:12px;">
+            @using (Html.BeginForm(wishlisted ? "Remove" : "Add", "Wishlist", FormMethod.Post, new { style = "display:inline;" }))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="productId" value="@product.Id" />
+                <button type="submit" class="wish-btn @(wishlisted ? "active" : "")" title="@(wishlisted ? "Click to remove from wishlist" : "Click to save to wishlist")">@(wishlisted ? "♥ Saved in Wishlist (Remove)" : "♡ Add to Wishlist")</button>
+            }
+            @using (Html.BeginForm("Add", "Compare", FormMethod.Post, new { style = "display:inline;margin-left:8px;" }))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="productId" value="@product.Id" />
+                <button type="submit" class="btn btn-sm" title="Add to product comparison">⇄ Add to Compare</button>
+            }
+        </p>
+        <p class="payment-note">Payment: Western Union (MTCN). Worldwide shipping available. Bulk pricing &amp; OEM/ODM supported.</p>
+    </div>
+</div>
+
+@if (specs.Count > 0)
+{
+    <div class="description">
+        <h2>Specifications</h2>
+        <table class="spec-table">
+            <tbody>
+                @foreach (ProductSpec spec in specs)
+                {
+                    <tr><th>@spec.SpecName</th><td>@spec.SpecValue</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<div class="description">
+    <h2>Product Description</h2>
+    @Html.Raw(product.Description)
+</div>
+
+<div class="description">
+    <div class="section-head" style="margin-top:0;"><h2>Customer Reviews (@summary.Count)</h2></div>
+    @if (summary.Count > 0)
+    {
+        <div class="review-summary">
+            <div><div class="review-score">@summary.AverageRating.ToString("0.0")</div><div class="rating-stars">@stars</div><div class="review-meta">@summary.Count reviews</div></div>
+            <div class="review-bars">
+                @for (int star = 5; star >= 1; star--)
+                {
+                    int cnt = summary.StarCounts[star - 1];
+                    int pct = summary.Count > 0 ? (int)Math.Round(cnt * 100.0 / summary.Count) : 0;
+                    <div class="review-bar-row"><span>@star ★</span><div class="review-bar-track"><div class="review-bar-fill" style="width:@pct%"></div></div><span>@cnt</span></div>
+                }
+            </div>
+        </div>
+    }
+    @foreach (ProductReview review in reviews)
+    {
+        <div class="review-item">
+            <div class="review-head">
+                <div><span class="review-title">@review.Title</span> @if (review.IsVerifiedPurchase) { <span class="verified-tag">Verified Purchase</span> }</div>
+                <span class="review-meta">@review.CustomerName &middot; @review.CreatedOn.ToString("yyyy-MM-dd")</span>
+            </div>
+            <div class="rating-stars">@StarString(review.Rating)</div>
+            <p style="margin:6px 0 0;">@review.Content</p>
+        </div>
+    }
+    @if (reviews.Count == 0)
+    {
+        <p class="muted">No reviews yet. Be the first to share your experience.</p>
+    }
+
+    <h3 style="margin-top:24px;">Write a Review</h3>
+    @using (Html.BeginForm("Submit", "Review", FormMethod.Post))
+    {
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="productId" value="@product.Id" />
+        <p>
+            <label>Rating</label><br />
+            <select name="rating">
+                <option value="5">5 Stars - Excellent</option>
+                <option value="4">4 Stars - Good</option>
+                <option value="3">3 Stars - Average</option>
+                <option value="2">2 Stars - Poor</option>
+                <option value="1">1 Star - Bad</option>
+            </select>
+        </p>
+        <p><label>Your Name</label><br /><input type="text" name="name" /></p>
+        <p><label>Email (optional)</label><br /><input type="text" name="email" /></p>
+        <p><label>Review Title</label><br /><input type="text" name="title" /></p>
+        <p><label>Your Review</label><br /><textarea name="content" rows="4" cols="60"></textarea></p>
+        <p><input type="submit" class="btn primary" value="Submit Review" /></p>
+    }
+</div>
+
+@if (related.Count > 0)
+{
+    <div class="section-head"><h2>Related Products</h2><a href="@Url.Action("List", "Product")">View all &rarr;</a></div>
+    <div class="product-grid">
+        @foreach (Product item in related)
+        {
+            @Html.Partial("_ProductCard", item)
+        }
+    </div>
+}

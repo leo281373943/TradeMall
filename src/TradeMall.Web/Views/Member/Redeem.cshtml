@@ -1,0 +1,28 @@
+﻿@using System
+@using TradeMall.Model
+@{
+    Customer customer = ViewData["Customer"] as Customer;
+    MemberLevel level = ViewData["Level"] as MemberLevel;
+    int cost = Convert.ToInt32(ViewData["RedeemCost"]);
+    int balance = customer == null ? 0 : customer.PointsBalance;
+    bool canRedeem = balance >= cost;
+}
+<h1>Redeem Points</h1>
+<div class="info-card">
+    <h2>5 USD Coupon for @cost Points</h2>
+    <p>Redeem your points for a personal coupon code: <strong>$5.00 off</strong> on orders of <strong>$30.00 or more</strong>, valid for 90 days, single use.</p>
+    <p>Your current balance: <strong>@balance points</strong> &middot; Required: <strong>@cost points</strong>.</p>
+    @if (canRedeem)
+    {
+        <p>After redeeming, your remaining balance will be <strong>@(balance - cost) points</strong>.</p>
+        <form action="@Url.Action("Redeem", "Member")" method="post">
+            @Html.AntiForgeryToken()
+            <p><input type="submit" class="btn primary" value="Redeem Now" /> &nbsp; <a class="btn" href="@Url.Action("Index", "Member")">Back to Member Center</a></p>
+        </form>
+    }
+    else
+    {
+        <p class="muted">You need @(cost - balance) more points to redeem this coupon. Earn points automatically with every verified order.</p>
+        <p><a class="btn" href="@Url.Action("Index", "Member")">Back to Member Center</a></p>
+    }
+</div>

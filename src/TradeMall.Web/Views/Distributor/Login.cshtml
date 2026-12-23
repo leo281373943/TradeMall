@@ -1,0 +1,19 @@
+﻿<h1>Distributor Sign In</h1>
+@if (ViewData["Error"] != null)
+{
+    <p class="error">@ViewData["Error"]</p>
+}
+@using (Html.BeginForm("Login", "Distributor", FormMethod.Post))
+{
+    @Html.AntiForgeryToken()
+    <p>
+        <label>Email</label><br />
+        <input type="text" name="email" />
+    </p>
+    <p>
+        <label>Password</label><br />
+        <input type="password" name="password" />
+    </p>
+    <p><input type="submit" class="btn primary" value="Sign In" /></p>
+}
+<p>Don't have an account? <a href="@Url.Action("Apply", "Distributor")">Become a distributor</a></p>

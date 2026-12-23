@@ -1,0 +1,59 @@
+﻿@using System
+@using System.Collections.Generic
+@using TradeMall.Model
+@{
+    List<WithdrawalRequest> list = ViewData["Withdrawals"] as List<WithdrawalRequest> ?? new List<WithdrawalRequest>();
+    int total = Convert.ToInt32(ViewData["TotalCount"]);
+    int filter = Convert.ToInt32(ViewData["StatusFilter"]);
+    System.Collections.Generic.Dictionary<string, string> methodLabels = new System.Collections.Generic.Dictionary<string, string>();
+    methodLabels["WesternUnion"] = "西联汇款";
+    methodLabels["PayPal"] = "贝宝";
+    methodLabels["Bank Transfer"] = "银行转账";
+}
+<h1>佣金提现审核</h1>
+<p>共 @total 条 &middot;
+   <a href="@Url.Action("Withdrawals", new { status = -1 })">全部</a> |
+   <a href="@Url.Action("Withdrawals", new { status = 0 })">待审核</a> |
+   <a href="@Url.Action("Withdrawals", new { status = 1 })">已打款</a></p>
+
+<table class="admin-table">
+    <thead><tr><th>分销商</th><th>金额</th><th>收款方式</th><th>账号</th><th>状态</th><th>申请时间</th><th>操作</th></tr></thead>
+    <tbody>
+        @foreach (WithdrawalRequest w in list)
+        {
+            <tr>
+                <td>@w.DistributorCode @w.CustomerName</td>
+                <td><strong>@w.Amount.ToString("0.00") 美元</strong></td>
+                <td>@(methodLabels.ContainsKey(w.PaymentMethod) ? methodLabels[w.PaymentMethod] : w.PaymentMethod)</td>
+                <td>@w.PaymentAccount</td>
+                <td>@w.StatusText</td>
+                <td>@w.CreatedOn.ToString("yyyy-MM-dd HH:mm")</td>
+                <td>
+                    @if (w.Status == (int)WithdrawalStatus.Pending)
+                    {
+                        using (Html.BeginForm("ReviewWithdrawal", "Admin", FormMethod.Post))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@w.Id" />
+                            <input type="hidden" name="approve" value="true" />
+                            <input type="text" name="remark" placeholder="备注" />
+                            <input type="submit" value="确认打款" />
+                        }
+                        using (Html.BeginForm("ReviewWithdrawal", "Admin", FormMethod.Post))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@w.Id" />
+                            <input type="hidden" name="approve" value="false" />
+                            <input type="text" name="remark" placeholder="拒绝原因" />
+                            <input type="submit" value="拒绝" />
+                        }
+                    }
+                    else
+                    {
+                        @w.ReviewRemark
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

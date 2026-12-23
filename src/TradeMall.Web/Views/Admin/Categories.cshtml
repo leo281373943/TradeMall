@@ -1,0 +1,49 @@
+﻿@using System.Collections.Generic
+@using TradeMall.Model
+@{
+    List<Category> categories = ViewData["Categories"] as List<Category> ?? new List<Category>();
+}
+<div class="admin-page-head"><h1>分类管理</h1></div>
+<table class="admin-table">
+    <thead><tr><th>编号</th><th>名称</th><th>网址标识</th><th>父级</th><th>启用</th><th>操作</th></tr></thead>
+    <tbody>
+        @foreach (Category c in categories)
+        {
+            <tr>
+                <td>@c.Id</td>
+                <td>@c.Name</td>
+                <td>@c.Slug</td>
+                <td>@(c.ParentId > 0 ? c.ParentId.ToString() : "-")</td>
+                <td>@(c.IsActive ? "是" : "否")</td>
+                <td>
+                    <a class="btn btn-sm" href="@Url.Action("Categories", "Admin", new { edit = c.Id })">编辑</a>
+                    @using (Html.BeginForm("DeleteCategory", "Admin", FormMethod.Post, new { style = "display:inline;", onsubmit = "return confirm('确定删除该分类吗？');" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@c.Id" />
+                        <input type="submit" class="btn btn-sm" value="删除" />
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@{
+    int editId = 0;
+    int.TryParse(Request["edit"], out editId);
+    Category editing = null;
+    foreach (Category c in categories) { if (c.Id == editId) { editing = c; break; } }
+}
+<h2>@(editing == null ? "新增分类" : "编辑分类")</h2>
+@using (Html.BeginForm("SaveCategory", "Admin", FormMethod.Post))
+{
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" value="@(editing == null ? 0 : editing.Id)" />
+    <p>名称：<input type="text" name="name" value="@(editing == null ? "" : editing.Name)" required /> &nbsp;
+       网址标识：<input type="text" name="slug" value="@(editing == null ? "" : editing.Slug)" /> &nbsp;
+       父级编号：<input type="number" name="parentId" value="@(editing == null ? 0 : editing.ParentId)" style="width:70px;" /></p>
+    <p>描述：<input type="text" name="description" value="@(editing == null ? "" : editing.Description)" style="width:420px;" /> &nbsp;
+       <label><input type="checkbox" name="isActive" value="true" @(editing == null || editing.IsActive ? "checked" : "") /> 启用</label></p>
+    <p><input type="submit" class="btn primary" value="保存分类" /></p>
+}

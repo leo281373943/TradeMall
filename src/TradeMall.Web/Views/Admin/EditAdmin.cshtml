@@ -1,0 +1,60 @@
+﻿@using System.Collections.Generic
+@using System.Text
+@using TradeMall.Model
+@{
+    Admin target = ViewData["Target"] as Admin ?? new Admin { IsActive = true };
+    List<AdminRole> roles = ViewData["Roles"] as List<AdminRole> ?? new List<AdminRole>();
+    bool isEdit = target.Id > 0;
+    string checkedAttr = target.IsActive ? "checked=\"checked\"" : "";
+    string readonlyAttr = isEdit ? "readonly=\"readonly\"" : "";
+    string ruleSummary = ViewData["RuleSummary"] as string ?? "";
+    StringBuilder options = new StringBuilder();
+    foreach (AdminRole role in roles)
+    {
+        string sel = role.Id == target.RoleId ? " selected=\"selected\"" : "";
+        string disabled = role.IsActive ? "" : " disabled=\"disabled\"";
+        options.Append("<option value=\"").Append(role.Id).Append('"').Append(sel).Append(disabled).Append('>')
+            .Append(role.Name).Append(role.IsActive ? "" : "（已停用）").Append("</option>");
+    }
+}
+<div class="admin-page-head">
+    <h1>@(isEdit ? "编辑管理员账号" : "新增管理员账号")</h1>
+    <a class="btn" href="@Url.Action("Admins", "Admin")">返回列表</a>
+</div>
+
+<div class="admin-form-box">
+    @using (Html.BeginForm("EditAdmin", "Admin", FormMethod.Post))
+    {
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" value="@target.Id" />
+        <p>
+            <label for="username">登录用户名</label><br />
+            <input type="text" id="username" name="username" value="@target.Username" style="width:320px;" @Html.Raw(readonlyAttr) />
+            @if (isEdit)
+            {
+                <span class="muted">（用户名创建后不可修改）</span>
+            }
+        </p>
+        <p>
+            <label for="displayName">显示名称</label><br />
+            <input type="text" id="displayName" name="displayName" value="@target.DisplayName" style="width:320px;" placeholder="如：张三 / 财务专员" />
+        </p>
+        <p>
+            <label for="roleId">所属角色</label><br />
+            <select id="roleId" name="roleId" style="width:320px;">@Html.Raw(options.ToString())</select>
+        </p>
+        <p>
+            <label for="password">@(isEdit ? "重设密码（留空则不修改）" : "登录密码")</label><br />
+            <input type="password" id="password" name="password" autocomplete="new-password" />
+        </p>
+        <p>
+            <label for="confirmPassword">确认密码</label><br />
+            <input type="password" id="confirmPassword" name="confirmPassword" autocomplete="new-password" />
+        </p>
+        <p class="muted">密码要求：@ruleSummary</p>
+        <p>
+            <label><input type="checkbox" name="isActive" value="true" @Html.Raw(checkedAttr) /> 启用该账号</label>
+        </p>
+        <p><input type="submit" class="btn primary" value="保存" /> <a class="btn" href="@Url.Action("Admins", "Admin")">取消</a></p>
+    }
+</div>

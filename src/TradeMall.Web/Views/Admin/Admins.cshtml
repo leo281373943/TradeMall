@@ -1,0 +1,75 @@
+﻿@using System.Collections.Generic
+@using TradeMall.Model
+@{
+    List<Admin> admins = ViewData["Admins"] as List<Admin> ?? new List<Admin>();
+    List<AdminRole> roles = ViewData["Roles"] as List<AdminRole> ?? new List<AdminRole>();
+    int currentId = (int)(ViewData["CurrentAdminId"] ?? 0);
+}
+<div class="admin-page-head">
+    <h1>管理员账号</h1>
+    <a class="btn primary" href="@Url.Action("EditAdmin", "Admin")">新增管理员</a>
+</div>
+<p class="muted">共 @admins.Count 个账号 · 角色权限实时生效，停用账号或调整角色后下次请求即失效</p>
+
+<table class="admin-table">
+    <thead>
+        <tr>
+            <th>编号</th>
+            <th>登录用户名</th>
+            <th>显示名称</th>
+            <th>所属角色</th>
+            <th>状态</th>
+            <th>最近登录</th>
+            <th>最近登录 IP</th>
+            <th>创建时间</th>
+            <th>操作</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (Admin item in admins)
+        {
+            string roleName = string.IsNullOrEmpty(item.RoleName) ? "未分配角色" : item.RoleName;
+            string statusClass = item.IsActive ? "status-2" : "status-5";
+            string statusText = item.IsActive ? "启用" : "停用";
+            string activeParam = item.IsActive ? "false" : "true";
+            string toggleText = item.IsActive ? "停用" : "启用";
+            <tr>
+                <td>@item.Id</td>
+                <td><strong>@item.Username</strong>
+                    @if (item.Id == currentId)
+                    {
+                        <span class="badge status-3">当前登录</span>
+                    }
+                </td>
+                <td>@(string.IsNullOrEmpty(item.DisplayName) ? "-" : item.DisplayName)</td>
+                <td><a href="@Url.Action("EditRole", "Admin", new { id = item.RoleId })">@roleName</a></td>
+                <td><span class="badge @statusClass">@statusText</span></td>
+                <td>@(item.LastLoginOn.HasValue ? item.LastLoginOn.Value.ToString("yyyy-MM-dd HH:mm") : "-")</td>
+                <td>@(string.IsNullOrEmpty(item.LastLoginIp) ? "-" : item.LastLoginIp)</td>
+                <td>@item.CreatedOn.ToString("yyyy-MM-dd")</td>
+                <td>
+                    <a class="btn btn-sm" href="@Url.Action("EditAdmin", "Admin", new { id = item.Id })">编辑</a>
+                    @using (Html.BeginForm("ToggleAdmin", "Admin", FormMethod.Post))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@item.Id" />
+                        <input type="hidden" name="isActive" value="@activeParam" />
+                        <input type="submit" class="btn btn-sm" value="@toggleText" />
+                    }
+                    @using (Html.BeginForm("DeleteAdmin", "Admin", FormMethod.Post))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@item.Id" />
+                        <input type="submit" class="btn btn-sm" value="删除" onclick="return confirm('确定删除管理员 @item.Username 吗？');" />
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<div class="admin-form-box" style="margin-top:24px;">
+    <h2>角色说明</h2>
+    <p class="muted">管理员可访问的菜单与操作由所属角色决定。系统至少保留一个启用中的超级管理员，且不能停用或删除当前登录账号。</p>
+    <p><a class="btn" href="@Url.Action("Roles", "Admin")">前往角色与权限配置</a></p>
+</div>

@@ -1,0 +1,63 @@
+﻿@model TradeMall.Web.Models.DistributorApplyViewModel
+@using TradeMall.Common
+@{
+    string applyError = ViewData["Error"] as string;
+    bool isLoggedIn = ViewData["CurrentCustomer"] != null;
+}
+<h1>Become a Distributor</h1>
+<p>Apply to become a distributor and share your unique referral link with friends. When they place an order through your link and complete payment, you earn a commission on the order total.</p>
+
+@if (!string.IsNullOrEmpty(applyError))
+{
+    <p class="error">@applyError</p>
+}
+
+@using (Html.BeginForm("Apply", "Distributor", FormMethod.Post))
+{
+    @Html.AntiForgeryToken()
+    @Html.ValidationSummary(true)
+    <fieldset>
+        <legend>Application Details</legend>
+        <p>
+            <label>Full Name</label><br />
+            @Html.TextBoxFor(m => m.Name)
+            @Html.ValidationMessageFor(m => m.Name)
+        </p>
+        <p>
+            <label>Email (used to log in to the Distributor Center)</label><br />
+            @Html.TextBoxFor(m => m.Email)
+            @Html.ValidationMessageFor(m => m.Email)
+        </p>
+        <p>
+            <label>Phone</label><br />
+            @Html.TextBoxFor(m => m.Phone)
+        </p>
+        <p>
+            <label>Country</label><br />
+            @Html.TextBoxFor(m => m.Country)
+        </p>
+        @if (!isLoggedIn)
+        {
+            <p>
+                <label>Login Password (at least 6 characters)</label><br />
+                @Html.PasswordFor(m => m.Password)
+                @Html.ValidationMessageFor(m => m.Password)
+            </p>
+        }
+        else
+        {
+            @Html.HiddenFor(m => m.Password)
+            <p class="muted">You are already signed in. Your application will use your current account, so no password is required.</p>
+        }
+        <p>
+            <label>Notes (optional)</label><br />
+            @Html.TextAreaFor(m => m.Note, new { rows = 3, cols = 60 })
+        </p>
+        <p><input type="submit" class="btn primary" value="Submit Application" /></p>
+    </fieldset>
+}
+
+@if (ViewData["Referrer"] != null)
+{
+    <p class="muted">You were referred by distributor @((ViewData["Referrer"] as TradeMall.Model.Distributor).Code).</p>
+}

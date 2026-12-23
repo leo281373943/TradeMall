@@ -1,0 +1,141 @@
+﻿@using TradeMall.Common
+@using TradeMall.Model
+@{
+    string action = ViewContext.RouteData.Values["action"] as string ?? "";
+    Admin admin = Session["TradeMall_Admin"] as Admin;
+    string perms = admin == null ? "" : admin.Permissions;
+    bool canDashboard = AdminPermissions.Has(perms, "dashboard");
+    bool canOrders = AdminPermissions.Has(perms, "orders");
+    bool canPayments = AdminPermissions.Has(perms, "payments");
+    bool canReviews = AdminPermissions.Has(perms, "reviews");
+    bool canInquiries = AdminPermissions.Has(perms, "inquiries");
+    bool canSubscribers = AdminPermissions.Has(perms, "subscribers");
+    bool canProducts = AdminPermissions.Has(perms, "products");
+    bool canCategories = AdminPermissions.Has(perms, "categories");
+    bool canCoupons = AdminPermissions.Has(perms, "coupons");
+    bool canBanners = AdminPermissions.Has(perms, "banners");
+    bool canMedia = AdminPermissions.Has(perms, "media");
+    bool canCurrencies = AdminPermissions.Has(perms, "currencies");
+    bool canMembers = AdminPermissions.Has(perms, "members");
+    bool canMemberLevels = AdminPermissions.Has(perms, "memberlevels");
+    bool canDistributors = AdminPermissions.Has(perms, "distributors");
+    bool canCommissionRules = AdminPermissions.Has(perms, "commissionrules");
+    bool canCommissions = AdminPermissions.Has(perms, "commissions");
+    bool canWithdrawals = AdminPermissions.Has(perms, "withdrawals");
+    bool canAuditLogs = AdminPermissions.Has(perms, "auditlogs");
+    bool canAdmins = AdminPermissions.Has(perms, "admins");
+    bool canChangePassword = AdminPermissions.Has(perms, "changepassword");
+}
+<nav class="admin-nav" aria-label="后台导航">
+    @if (canDashboard)
+    {
+        <div class="admin-nav-group">总览</div>
+        <a class="@(action == "Index" ? "active" : "")" href="@Url.Action("Index", "Admin")">数据看板</a>
+    }
+
+    @if (canOrders || canPayments || canReviews || canInquiries || canSubscribers)
+    {
+        <div class="admin-nav-group">订单与服务</div>
+    }
+    @if (canOrders)
+    {
+        <a class="@(action == "Orders" ? "active" : "")" href="@Url.Action("Orders", "Admin")">订单管理</a>
+    }
+    @if (canPayments)
+    {
+        <a class="@(action == "Payments" ? "active" : "")" href="@Url.Action("Payments", "Admin")">西联汇款核验</a>
+    }
+    @if (canReviews)
+    {
+        <a class="@(action == "Reviews" ? "active" : "")" href="@Url.Action("Reviews", "Admin")">评价审核</a>
+    }
+    @if (canInquiries)
+    {
+        <a class="@(action == "Inquiries" ? "active" : "")" href="@Url.Action("Inquiries", "Admin")">询价留言</a>
+    }
+    @if (canSubscribers)
+    {
+        <a class="@(action == "Subscribers" ? "active" : "")" href="@Url.Action("Subscribers", "Admin")">邮件订阅</a>
+    }
+
+    @if (canProducts || canCategories || canCoupons || canBanners || canMedia || canCurrencies)
+    {
+        <div class="admin-nav-group">商品与营销</div>
+    }
+    @if (canProducts)
+    {
+        <a class="@(action == "Products" || action == "EditProduct" ? "active" : "")" href="@Url.Action("Products", "Admin")">商品管理</a>
+    }
+    @if (canCategories)
+    {
+        <a class="@(action == "Categories" ? "active" : "")" href="@Url.Action("Categories", "Admin")">分类管理</a>
+    }
+    @if (canCoupons)
+    {
+        <a class="@(action == "Coupons" ? "active" : "")" href="@Url.Action("Coupons", "Admin")">优惠券</a>
+    }
+    @if (canBanners)
+    {
+        <a class="@(action == "Banners" ? "active" : "")" href="@Url.Action("Banners", "Admin")">首页轮播</a>
+    }
+    @if (canMedia)
+    {
+        <a class="@(action == "Media" ? "active" : "")" href="@Url.Action("Media", "Admin")">图片素材库</a>
+    }
+    @if (canCurrencies)
+    {
+        <a class="@(action == "Currencies" ? "active" : "")" href="@Url.Action("Currencies", "Admin")">币种汇率</a>
+    }
+
+    @if (canMembers || canMemberLevels)
+    {
+        <div class="admin-nav-group">会员管理</div>
+    }
+    @if (canMembers)
+    {
+        <a class="@(action == "Members" || action == "MemberPoints" ? "active" : "")" href="@Url.Action("Members", "Admin")">会员列表</a>
+    }
+    @if (canMemberLevels)
+    {
+        <a class="@(action == "MemberLevels" ? "active" : "")" href="@Url.Action("MemberLevels", "Admin")">会员等级</a>
+    }
+
+    @if (canDistributors || canCommissionRules || canCommissions || canWithdrawals)
+    {
+        <div class="admin-nav-group">分销管理</div>
+    }
+    @if (canDistributors)
+    {
+        <a class="@(action == "Distributors" ? "active" : "")" href="@Url.Action("Distributors", "Admin")">分销商</a>
+    }
+    @if (canCommissionRules)
+    {
+        <a class="@(action == "CommissionRules" || action == "EditRule" ? "active" : "")" href="@Url.Action("CommissionRules", "Admin")">佣金规则</a>
+    }
+    @if (canCommissions)
+    {
+        <a class="@(action == "Commissions" ? "active" : "")" href="@Url.Action("Commissions", "Admin")">佣金记录</a>
+    }
+    @if (canWithdrawals)
+    {
+        <a class="@(action == "Withdrawals" ? "active" : "")" href="@Url.Action("Withdrawals", "Admin")">提现审核</a>
+    }
+
+    @if (canAuditLogs || canAdmins || canChangePassword)
+    {
+        <div class="admin-nav-group">系统管理</div>
+    }
+    @if (canAuditLogs)
+    {
+        <a class="@(action == "AuditLogs" ? "active" : "")" href="@Url.Action("AuditLogs", "Admin")">审计日志</a>
+    }
+    @if (canAdmins)
+    {
+        <a class="@(action == "Admins" || action == "EditAdmin" ? "active" : "")" href="@Url.Action("Admins", "Admin")">管理员账号</a>
+        <a class="@(action == "Roles" || action == "EditRole" ? "active" : "")" href="@Url.Action("Roles", "Admin")">角色与权限</a>
+    }
+    @if (canChangePassword)
+    {
+        <a class="@(action == "ChangePassword" ? "active" : "")" href="@Url.Action("ChangePassword", "Admin")">修改密码</a>
+    }
+</nav>

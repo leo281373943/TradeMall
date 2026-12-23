@@ -1,0 +1,53 @@
+﻿@using System.Collections.Generic
+@using TradeMall.Model
+@{
+    List<Coupon> coupons = ViewData["Coupons"] as List<Coupon> ?? new List<Coupon>();
+}
+<div class="admin-page-head"><h1>优惠券</h1></div>
+<table class="admin-table">
+    <thead><tr><th>优惠码</th><th>描述</th><th>折扣</th><th>最低订单</th><th>已用 / 上限</th><th>有效期至</th><th>启用</th><th>操作</th></tr></thead>
+    <tbody>
+        @foreach (Coupon c in coupons)
+        {
+            string discountText = c.DiscountType == (int)CouponDiscountType.Percentage
+                ? (c.Value * 100).ToString("0.#") + "% 折扣"
+                : (c.Value.ToString("0.00") + " 美元减免");
+            <tr>
+                <td><strong>@c.Code</strong></td>
+                <td>@c.Description</td>
+                <td>@discountText</td>
+                <td>@c.MinOrderAmount.ToString("0.00") 美元</td>
+                <td>@c.UsedCount / @(c.MaxUses > 0 ? c.MaxUses.ToString() : "不限")</td>
+                <td>@(c.ValidTo.HasValue ? c.ValidTo.Value.ToString("yyyy-MM-dd") : "-")</td>
+                <td>@(c.IsActive ? "是" : "否")</td>
+                <td>
+                    @using (Html.BeginForm("DeleteCoupon", "Admin", FormMethod.Post, new { style = "display:inline;", onsubmit = "return confirm('确定删除该优惠券吗？');" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@c.Id" />
+                        <input type="submit" class="btn btn-sm" value="删除" />
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<h2>新增 / 编辑优惠券</h2>
+@using (Html.BeginForm("SaveCoupon", "Admin", FormMethod.Post))
+{
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="Id" value="0" />
+    <p>优惠码：<input type="text" name="Code" required /> &nbsp;
+       描述：<input type="text" name="Description" style="width:300px;" /> &nbsp;
+       最低订单（美元）：<input type="number" name="MinOrderAmount" value="0" style="width:90px;" /></p>
+    <p>类型：
+        <select name="DiscountType">
+            <option value="0">百分比（如 0.10 = 10%）</option>
+            <option value="1">固定金额（美元）</option>
+        </select>
+        &nbsp; 优惠值：<input type="number" name="Value" value="0.10" step="0.01" style="width:90px;" /> &nbsp;
+       最大使用次数（0=不限）：<input type="number" name="MaxUses" value="0" style="width:70px;" /></p>
+    <p><label><input type="checkbox" name="IsActive" value="true" checked /> 启用</label></p>
+    <p><input type="submit" class="btn primary" value="保存优惠券" /></p>
+}

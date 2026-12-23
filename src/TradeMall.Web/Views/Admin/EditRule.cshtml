@@ -1,0 +1,85 @@
+﻿@model TradeMall.Web.Models.CommissionRuleViewModel
+@using System.Collections.Generic
+@using TradeMall.Model
+@{
+    List<Category> categories = Model.Categories ?? new List<Category>();
+    List<Product> products = Model.Products ?? new List<Product>();
+    List<Distributor> distributors = Model.Distributors ?? new List<Distributor>();
+
+    List<SelectListItem> scopeItems = new List<SelectListItem>();
+    scopeItems.Add(new SelectListItem { Value = "1", Text = "全局" });
+    scopeItems.Add(new SelectListItem { Value = "2", Text = "分类" });
+    scopeItems.Add(new SelectListItem { Value = "3", Text = "产品" });
+    scopeItems.Add(new SelectListItem { Value = "4", Text = "分销商专属" });
+
+    List<SelectListItem> commissionTypeItems = new List<SelectListItem>();
+    commissionTypeItems.Add(new SelectListItem { Value = "0", Text = "百分比(0.05=5%)" });
+    commissionTypeItems.Add(new SelectListItem { Value = "1", Text = "固定金额" });
+
+    SelectList scopeList = new SelectList(scopeItems, "Value", "Text", Model.Scope);
+    SelectList commissionTypeList = new SelectList(commissionTypeItems, "Value", "Text", Model.CommissionType);
+    SelectList categoryList = new SelectList(categories, "Id", "Name", Model.TargetId);
+    SelectList productList = new SelectList(products, "Id", "Name", Model.ProductTargetId);
+    SelectList distributorList = new SelectList(distributors, "Id", "Code", Model.DistributorId);
+}
+<h1>@(Model.Id > 0 ? "编辑佣金规则" : "新增佣金规则")</h1>
+
+@using (Html.BeginForm("EditRule", "Admin", FormMethod.Post))
+{
+    @Html.AntiForgeryToken()
+    @Html.ValidationSummary(true)
+    @Html.HiddenFor(m => m.Id)
+    @Html.HiddenFor(m => m.CreatedOn)
+    <fieldset>
+        <p>
+            <label>规则名称</label><br />
+            @Html.TextBoxFor(m => m.Name)
+            @Html.ValidationMessageFor(m => m.Name)
+        </p>
+        <p>
+            <label>作用域</label><br />
+            @Html.DropDownListFor(m => m.Scope, scopeList)
+        </p>
+        <p>
+            <label>分类（作用域=分类时生效）</label><br />
+            @Html.DropDownListFor(m => m.TargetId, categoryList, "— 不指定 —")
+        </p>
+        <p>
+            <label>产品（作用域=产品时生效）</label><br />
+            @Html.DropDownListFor(m => m.ProductTargetId, productList, "— 不指定 —")
+        </p>
+        <p>
+            <label>分销商（作用域=分销商专属时生效）</label><br />
+            @Html.DropDownListFor(m => m.DistributorId, distributorList, "— 不指定 —")
+        </p>
+        <p>
+            <label>计算方式</label><br />
+            @Html.DropDownListFor(m => m.CommissionType, commissionTypeList)
+        </p>
+        <p>
+            <label>佣金值</label><br />
+            @Html.TextBoxFor(m => m.CommissionValue)
+            @Html.ValidationMessageFor(m => m.CommissionValue)
+        </p>
+        <p>
+            <label>佣金封顶（美元，可空）</label><br />
+            @Html.TextBoxFor(m => m.MaxCommission)
+        </p>
+        <p>
+            <label>优先级（越大越优先）</label><br />
+            @Html.TextBoxFor(m => m.Priority)
+        </p>
+        <p>
+            <label>生效时间（可空，格式 yyyy-MM-dd）</label><br />
+            @Html.TextBoxFor(m => m.EffectiveFrom, new { placeholder = "2026-01-01" })
+        </p>
+        <p>
+            <label>失效时间（可空）</label><br />
+            @Html.TextBoxFor(m => m.EffectiveTo, new { placeholder = "2026-12-31" })
+        </p>
+        <p>
+            @Html.CheckBoxFor(m => m.IsActive) 启用此规则
+        </p>
+        <p><input type="submit" class="btn primary" value="保存" /> &middot; <a href="@Url.Action("CommissionRules","Admin")">返回</a></p>
+    </fieldset>
+}

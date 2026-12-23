@@ -1,0 +1,67 @@
+﻿@using System.Collections.Generic
+@using TradeMall.Model
+@{
+    Customer customer = ViewData["Customer"] as Customer;
+    Distributor distributor = ViewData["Distributor"] as Distributor;
+    TradeMall.Model.MemberLevel memberLevel = ViewData["MemberLevel"] as TradeMall.Model.MemberLevel;
+    string tierName = memberLevel == null ? "Standard" : TradeMall.Web.Helpers.MemberLabel.LevelName(memberLevel.Name);
+    List<Order> orders = ViewData["Orders"] as List<Order> ?? new List<Order>();
+    decimal totalSpent = 0;
+    foreach (Order o in orders)
+    {
+        if (o.Status != (int)OrderStatus.Cancelled)
+        {
+            totalSpent += o.TotalAmount;
+        }
+    }
+}
+<h1>My Account</h1>
+<p class="muted">Welcome back, <strong>@customer.Name</strong> (@customer.Email)</p>
+
+<div class="stats">
+    <div class="stat"><span>Member Level</span><strong>@tierName</strong></div>
+    <div class="stat"><span>Points</span><strong>@customer.PointsBalance</strong></div>
+    <div class="stat"><span>Orders</span><strong>@orders.Count</strong></div>
+    <div class="stat"><span>Total Spent</span><strong>$@totalSpent.ToString("0.00")</strong></div>
+    <div class="stat"><span>Country</span><strong>@(string.IsNullOrEmpty(customer.Country) ? "-" : customer.Country)</strong></div>
+    <div class="stat"><span>Distributor</span><strong>@(distributor == null ? "No" : distributor.StatusText)</strong></div>
+</div>
+
+<div class="action-bar">
+    <a class="btn primary" href="@Url.Action("Index", "Member")">Member Center</a>
+    <a class="btn" href="@Url.Action("Orders", "Customer")">My Orders</a>
+    <a class="btn" href="@Url.Action("Profile", "Customer")">Edit Profile</a>
+    @if (distributor == null)
+    {
+        <a class="btn" href="@Url.Action("Apply", "Distributor")">Become a Distributor</a>
+    }
+    else if (distributor.Status == (int)DistributorStatus.Approved)
+    {
+        <a class="btn" href="@Url.Action("Index", "Distributor")">Distributor Center</a>
+    }
+    <a class="btn" href="@Url.Action("Logout", "Customer")">Sign Out</a>
+</div>
+
+<h2>Recent Orders</h2>
+@if (orders.Count == 0)
+{
+    <p class="muted">You have not placed any orders yet. <a href="@Url.Action("List", "Product")">Browse products</a>.</p>
+}
+else
+{
+    <table class="admin-table">
+        <thead><tr><th>Order No</th><th>Date</th><th>Amount</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+            @foreach (Order order in orders)
+            {
+                <tr>
+                    <td>@order.OrderNo</td>
+                    <td>@order.CreatedOn.ToString("yyyy-MM-dd HH:mm")</td>
+                    <td>$@order.TotalAmount.ToString("0.00")</td>
+                    <td><span class="badge status-@order.Status">@order.StatusText</span></td>
+                    <td><a href="@Url.RouteUrl("OrderPayment", new { orderNo = order.OrderNo })">Details</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

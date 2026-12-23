@@ -1,0 +1,60 @@
+﻿@model TradeMall.Model.Product
+@using System.Collections.Generic
+@using TradeMall.Model
+@{
+    List<Category> cats = ViewData["Categories"] as List<Category> ?? new List<Category>();
+}
+<div class="admin-page-head"><h1>@(Model.Id > 0 ? "编辑商品" : "新增商品")</h1><a class="btn" href="@Url.Action("Products", "Admin")">返回</a></div>
+@using (Html.BeginForm("EditProduct", "Admin", FormMethod.Post))
+{
+    @Html.AntiForgeryToken()
+    @Html.HiddenFor(m => m.Id)
+    <fieldset>
+        <legend>基本信息</legend>
+        <p><label>商品名称</label><br />@Html.TextBoxFor(m => m.Name, new { style = "width:420px;" })</p>
+        <p>
+            <label>所属分类</label><br />
+            <select name="CategoryId">
+                @foreach (Category c in cats)
+                {
+                    <option value="@c.Id" @(Model.CategoryId == c.Id ? "selected" : "")>@c.Name</option>
+                }
+            </select>
+        </p>
+        <p><label>型号 / 货号</label><br />@Html.TextBoxFor(m => m.ModelNumber)</p>
+        <p><label>简短描述</label><br />@Html.TextAreaFor(m => m.ShortDescription, new { rows = 2, cols = 70 })</p>
+        <p><label>详细描述（富文本，可切换源码编辑）</label></p>
+        @Html.TextAreaFor(m => m.Description, new { rows = 12, @class = "rt-source" })
+    </fieldset>
+    <fieldset>
+        <legend>价格与库存</legend>
+        <p>价格：@Html.TextBoxFor(m => m.Price) &nbsp; 促销价（可选）：@Html.TextBoxFor(m => m.SalePrice) &nbsp; 库存：@Html.TextBoxFor(m => m.Stock)</p>
+        <p>起订量：@Html.TextBoxFor(m => m.Moq) &nbsp; 重量（千克）：@Html.TextBoxFor(m => m.Weight) &nbsp; 标签（逗号分隔，如 新品,热销）：@Html.TextBoxFor(m => m.Tags)</p>
+        <p><label>@Html.CheckBoxFor(m => m.IsFeatured) 推荐商品 &nbsp; @Html.CheckBoxFor(m => m.IsActive) 上架销售</label></p>
+    </fieldset>
+    <fieldset>
+        <legend>图片、视频与搜索优化</legend>
+        <p><label>主图地址（可直接上传或选择素材）</label><br />@Html.TextBoxFor(m => m.MainImage, new { style = "width:460px;" })<br />
+            <div class="au-preview" id="mainPreview"></div></p>
+        <p><label>视频地址（可选）</label><br />@Html.TextBoxFor(m => m.VideoUrl, new { style = "width:460px;" }) &nbsp; 平台：@Html.TextBoxFor(m => m.VideoProvider)</p>
+        <p><label>更多展示图片地址（每行一个，可批量上传、排序或移除；保存后生效）</label><br />
+            <textarea name="imageUrls" id="imageUrls" rows="3" cols="70" placeholder="/Content/uploads/products/xxx.jpg">@ViewData["ImageUrlsText"]</textarea>
+            <div class="au-gallery" id="galleryPreview"></div></p>
+        <p><label>搜索引擎标题</label><br />@Html.TextBoxFor(m => m.MetaTitle, new { style = "width:460px;" })</p>
+        <p><label>搜索引擎描述</label><br />@Html.TextAreaFor(m => m.MetaDescription, new { rows = 2, cols = 70 })</p>
+    </fieldset>
+    <p><input type="submit" class="btn primary" value="保存商品" /> <a class="btn" href="@Url.Action("Products", "Admin")">取消</a></p>
+}
+<link href="@Url.Content("~/Content/RichText.css?v=20261223f")" rel="stylesheet" type="text/css" />
+<script src="@Url.Content("~/Scripts/richtext.js?v=20261223f")" type="text/javascript"></script>
+<script type="text/javascript">
+    (function () {
+        if (window.TradeMall && window.TradeMall.RichText) {
+            window.TradeMall.RichText.init('Description', { height: 320 });
+        }
+        if (window.TradeMall && window.TradeMall.AdminUpload) {
+            window.TradeMall.AdminUpload.bindSingle({ inputId: 'MainImage', category: 'products', previewId: 'mainPreview' });
+            window.TradeMall.AdminUpload.bindGallery({ textareaId: 'imageUrls', category: 'products', previewId: 'galleryPreview' });
+        }
+    })();
+</script>

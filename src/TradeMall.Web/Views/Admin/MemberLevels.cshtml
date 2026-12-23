@@ -1,0 +1,53 @@
+﻿@using System.Collections.Generic
+@using TradeMall.Model
+@{
+    List<MemberLevel> levels = ViewData["Levels"] as List<MemberLevel> ?? new List<MemberLevel>();
+}
+<div class="admin-page-head">
+    <h1>会员等级配置</h1>
+    <a class="btn" href="@Url.Action("Members", "Admin")">返回会员列表</a>
+</div>
+<p class="muted">按累计有效消费额自动升级。折扣比例填 0.05 表示 5% 折扣；积分倍率表示每消费 1 美元获得的积分倍数。</p>
+
+@using (Html.BeginForm("SaveMemberLevels", "Admin", FormMethod.Post))
+{
+    @Html.AntiForgeryToken()
+    <table class="admin-table">
+        <thead><tr><th>等级名称</th><th>消费门槛（美元）</th><th>折扣比例</th><th>积分倍率</th><th>排序</th><th>权益说明</th><th>启用</th></tr></thead>
+        <tbody>
+            @foreach (MemberLevel lv in levels)
+            {
+                <tr>
+                    <td><input type="text" name="lv_@(lv.Id)_Name" value="@lv.Name" style="width:110px;" /></td>
+                    <td><input type="text" name="lv_@(lv.Id)_MinSpent" value="@lv.MinSpent.ToString("0.00")" style="width:85px;" /></td>
+                    <td><input type="text" name="lv_@(lv.Id)_DiscountRate" value="@lv.DiscountRate.ToString("0.0000")" style="width:75px;" /></td>
+                    <td><input type="text" name="lv_@(lv.Id)_PointsRate" value="@lv.PointsRate.ToString("0.00")" style="width:70px;" /></td>
+                    <td><input type="text" name="lv_@(lv.Id)_SortOrder" value="@lv.SortOrder" style="width:55px;" /></td>
+                    <td><input type="text" name="lv_@(lv.Id)_Description" value="@lv.Description" style="width:240px;" /></td>
+                    <td><input type="checkbox" name="lv_@(lv.Id)_IsActive" value="true" @(lv.IsActive ? "checked" : "") /></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <p><input type="submit" class="btn primary" value="保存等级配置" /></p>
+}
+
+<h2>新增会员等级</h2>
+@using (Html.BeginForm("SaveMemberLevel", "Admin", FormMethod.Post))
+{
+    @Html.AntiForgeryToken()
+    <fieldset>
+        <p>
+            等级名称：<input type="text" name="Name" required /> &nbsp;
+            消费门槛（美元）：<input type="text" name="MinSpent" value="0" style="width:90px;" /> &nbsp;
+            折扣比例：<input type="text" name="DiscountRate" value="0" style="width:80px;" /> &nbsp;
+            积分倍率：<input type="text" name="PointsRate" value="1" style="width:70px;" />
+        </p>
+        <p>
+            排序：<input type="text" name="SortOrder" value="9" style="width:60px;" /> &nbsp;
+            权益说明：<input type="text" name="Description" style="width:360px;" /> &nbsp;
+            <label><input type="checkbox" name="IsActive" value="true" checked /> 启用</label>
+        </p>
+        <p><input type="submit" class="btn primary" value="新增等级" /></p>
+    </fieldset>
+}

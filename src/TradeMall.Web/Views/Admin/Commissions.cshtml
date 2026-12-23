@@ -1,0 +1,44 @@
+﻿@using System
+@using System.Collections.Generic
+@using TradeMall.Model
+@{
+    List<CommissionRecord> list = ViewData["Commissions"] as List<CommissionRecord> ?? new List<CommissionRecord>();
+    int total = Convert.ToInt32(ViewData["TotalCount"]);
+    int filter = Convert.ToInt32(ViewData["StatusFilter"]);
+}
+<h1>佣金记录</h1>
+<p>共 @total 条 &middot;
+   <a href="@Url.Action("Commissions", new { status = -1 })">全部</a> |
+   <a href="@Url.Action("Commissions", new { status = 1 })">待提现</a> |
+   <a href="@Url.Action("Commissions", new { status = 3 })">已结算</a> |
+   <a href="@Url.Action("Commissions", new { status = 2 })">已作废</a></p>
+
+<table class="admin-table">
+    <thead><tr><th>订单号</th><th>分销商</th><th>客户</th><th>订单金额</th><th>佣金</th><th>状态</th><th>规则</th><th>操作</th></tr></thead>
+    <tbody>
+        @foreach (CommissionRecord c in list)
+        {
+            <tr>
+                <td>@c.OrderNo</td>
+                <td>@c.DistributorCode</td>
+                <td>@c.CustomerName</td>
+                <td>@c.OrderAmount.ToString("0.00") 美元</td>
+                <td><strong>@c.CommissionAmount.ToString("0.00") 美元</strong></td>
+                <td>@c.StatusText</td>
+                <td>@c.Remark</td>
+                <td>
+                    @if (c.Status != (int)CommissionStatus.Settled && c.Status != (int)CommissionStatus.Void)
+                    {
+                        using (Html.BeginForm("VoidCommission", "Admin", FormMethod.Post))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@c.Id" />
+                            <input type="text" name="reason" placeholder="作废原因" />
+                            <input type="submit" value="作废" />
+                        }
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

@@ -1,0 +1,28 @@
+﻿@model TradeMall.Model.Order
+@using TradeMall.Model
+@{
+    string[] steps = new string[] { "Order Placed", "MTCN Submitted", "Payment Verified", "Shipped", "Completed" };
+    int active = Model.Status;
+    if (active > 4)
+    {
+        active = 4;
+    }
+}
+@if (Model.Status == (int)OrderStatus.Cancelled)
+{
+    <div class="error">This order has been cancelled and any related commissions have been voided.</div>
+}
+else
+{
+    <div class="timeline">
+        @for (int i = 0; i < steps.Length; i++)
+        {
+            string cls = i < active ? "timeline-step done" : (i == active ? "timeline-step current" : "timeline-step");
+            string mark = i < active ? "&#10003;" : (i + 1).ToString();
+            <div class="@cls">
+                <div class="dot">@Html.Raw(mark)</div>
+                <div>@steps[i]</div>
+            </div>
+        }
+    </div>
+}

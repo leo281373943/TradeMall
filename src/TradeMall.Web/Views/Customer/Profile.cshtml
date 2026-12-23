@@ -1,0 +1,41 @@
+﻿@model TradeMall.Web.Models.CustomerProfileViewModel
+<h1>Edit Profile</h1>
+<p class="muted">Email: <strong>@Model.Email</strong> (cannot be changed)</p>
+@using (Html.BeginForm("Profile", "Customer", FormMethod.Post))
+{
+    @Html.AntiForgeryToken()
+    @Html.ValidationSummary(true)
+    <fieldset>
+        <legend>Contact Information</legend>
+        <p>
+            <label for="Name">Full Name</label><br />
+            @Html.TextBoxFor(m => m.Name)
+            @Html.ValidationMessageFor(m => m.Name)
+        </p>
+        <p>
+            <label for="Phone">Phone</label><br />
+            @Html.TextBoxFor(m => m.Phone)
+        </p>
+        <p>
+            <label for="Country">Country</label><br />
+            @Html.TextBoxFor(m => m.Country)
+        </p>
+    </fieldset>
+    <fieldset>
+        <legend>Change Password (optional)</legend>
+        <p class="muted">Leave blank to keep your current password.</p>
+        <p>
+            <label for="OldPassword">Current Password</label><br />
+            @Html.PasswordFor(m => m.OldPassword)
+        </p>
+        <p>
+            <label for="NewPassword">New Password</label><br />
+            @Html.PasswordFor(m => m.NewPassword)
+        </p>
+        <p>
+            <label for="ConfirmNewPassword">Confirm New Password</label><br />
+            @Html.PasswordFor(m => m.ConfirmNewPassword)
+        </p>
+    </fieldset>
+    <p><input type="submit" class="btn primary" value="Save Changes" /> <a class="btn" href="@Url.Action("Index", "Customer")">Cancel</a></p>
+}

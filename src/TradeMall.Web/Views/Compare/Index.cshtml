@@ -1,0 +1,118 @@
+﻿@using System.Collections.Generic
+@using TradeMall.Model
+@using TradeMall.Web.Helpers
+@{
+    List<Product> products = ViewData["Products"] as List<Product> ?? new List<Product>();
+    List<string> specLabels = ViewData["SpecLabels"] as List<string> ?? new List<string>();
+    Dictionary<int, ReviewSummary> reviews = ViewData["Reviews"] as Dictionary<int, ReviewSummary> ?? new Dictionary<int, ReviewSummary>();
+    string currencyNote = CurrencyHelper.CurrentCode != "USD"
+        ? "<p class=\"muted\">" + CurrencyHelper.CurrencyNote + " (reference rate). All orders are settled in USD via Western Union.</p>"
+        : "";
+}
+<h1>Compare Products</h1>
+@if (products.Count == 0)
+{
+    <div class="info-card">
+        <p>No products selected for comparison yet. Open any product and click "Add to Compare" to evaluate up to 4 items side by side.</p>
+        <a class="btn primary" href="@Url.Action("List", "Product")">Browse Products</a>
+    </div>
+}
+else
+{
+    <p class="muted">Comparing @products.Count of 4 products &middot; <a href="@Url.Action("Index", "Compare")">Refresh</a></p>
+    <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
+    <table class="admin-table compare-table">
+        <thead>
+            <tr>
+                <th style="min-width:120px;">Attribute</th>
+                @foreach (Product p in products)
+                {
+                    <th style="min-width:190px;vertical-align:top;">
+                        <a href="@Url.RouteUrl("ProductDetail", new { slug = p.Slug })">
+                            <img src="@p.MainImage" alt="@p.Name" style="width:120px;height:120px;object-fit:contain;" />
+                            <br />@p.Name
+                        </a>
+                        <div style="margin-top:8px;">
+                            @using (Html.BeginForm("Remove", "Compare", FormMethod.Post, new { style = "display:inline;" }))
+                            {
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="productId" value="@p.Id" />
+                                <input type="submit" class="btn btn-sm" value="Remove" />
+                            }
+                        </div>
+                    </th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><strong>Unit Price</strong></td>
+                @foreach (Product p in products)
+                {
+                    <td><strong class="price">@CurrencyHelper.Format(p.EffectivePrice)</strong></td>
+                }
+            </tr>
+            <tr>
+                <td><strong>MOQ</strong></td>
+                @foreach (Product p in products) { <td>@p.Moq units</td> }
+            </tr>
+            <tr>
+                <td><strong>Stock</strong></td>
+                @foreach (Product p in products) { <td>@(p.Stock > 0 ? p.Stock + " units" : "Out of stock")</td> }
+            </tr>
+            <tr>
+                <td><strong>SKU / Model</strong></td>
+                @foreach (Product p in products) { <td>@(string.IsNullOrEmpty(p.ModelNumber) ? "SKU " + p.Id : p.ModelNumber)</td> }
+            </tr>
+            <tr>
+                <td><strong>Weight</strong></td>
+                @foreach (Product p in products) { <td>@p.Weight.ToString("0.00") kg</td> }
+            </tr>
+            <tr>
+                <td><strong>Rating</strong></td>
+                @foreach (Product p in products)
+                {
+                    ReviewSummary sum;
+                    <td>@(reviews.TryGetValue(p.Id, out sum) && sum.Count > 0 ? sum.AverageRating.ToString("0.0") + " / 5 (" + sum.Count + ")" : "No reviews")</td>
+                }
+            </tr>
+            @foreach (string label in specLabels)
+            {
+                <tr>
+                    <td><strong>@label</strong></td>
+                    @foreach (Product p in products)
+                    {
+                        string val = "-";
+                        if (p.Specs != null)
+                        {
+                            foreach (ProductSpec s in p.Specs)
+                            {
+                                if (s.SpecName == label) { val = s.SpecValue; break; }
+                            }
+                        }
+                        <td>@val</td>
+                    }
+                </tr>
+            }
+            <tr>
+                <td></td>
+                @foreach (Product p in products)
+                {
+                    <td>
+                        <a class="btn primary btn-sm" href="@Url.RouteUrl("ProductDetail", new { slug = p.Slug })">View Product</a>
+                    </td>
+                }
+            </tr>
+        </tbody>
+    </table>
+    </div>
+    <p style="margin-top:14px;">
+        @using (Html.BeginForm("Clear", "Compare", FormMethod.Post, new { style = "display:inline;" }))
+        {
+            @Html.AntiForgeryToken()
+            <input type="submit" class="btn btn-sm" value="Clear Comparison" />
+        }
+        <a class="btn" href="@Url.Action("List", "Product")">Continue Shopping</a>
+    </p>
+    @Html.Raw(currencyNote)
+}

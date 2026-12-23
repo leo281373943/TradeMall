@@ -1,0 +1,6 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<preserve resultType="8" virtualPath="/D:/Users/Administrator/AppData/Local/Programs/WorkBuddy/.wb-migrate-backup/resources/vendor/PortableGit/global.asax" hash="dabdbea" filehash="378b136edb47" flags="150000" assembly="App_global.asax" type="ASP.global_asax">
+    <filedeps>
+        <filedep name="/D:/Users/Administrator/AppData/Local/Programs/WorkBuddy/.wb-migrate-backup/resources/vendor/PortableGit/global.asax" />
+    </filedeps>
+</preserve>

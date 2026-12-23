@@ -1,0 +1,13 @@
+﻿@{
+    string adminName = ViewData["AdminName"] as string ?? "";
+    string roleName = ViewData["RoleName"] as string ?? "";
+}
+<div class="admin-page-head"><h1>权限不足</h1></div>
+<div class="admin-form-box">
+    <p>当前账号 <strong>@adminName</strong>（角色：<strong>@roleName</strong>）没有访问该后台功能的权限。</p>
+    <p class="muted">如需开放相应功能，请联系超级管理员在“管理员与角色”中调整角色权限。</p>
+    <p>
+        <a class="btn primary" href="@Url.Action("Index", "Admin")">返回数据看板</a>
+        <a class="btn" href="@Url.Action("Logout", "Admin")">切换账号登录</a>
+    </p>
+</div>

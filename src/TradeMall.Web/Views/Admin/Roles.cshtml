@@ -1,0 +1,98 @@
+﻿@using System.Collections.Generic
+@using TradeMall.Common
+@using TradeMall.Model
+@{
+    List<AdminRole> roles = ViewData["Roles"] as List<AdminRole> ?? new List<AdminRole>();
+}
+<div class="admin-page-head">
+    <h1>角色与权限</h1>
+    <a class="btn primary" href="@Url.Action("EditRole", "Admin")">新增角色</a>
+</div>
+<p class="muted">共 @roles.Count 个角色 · 权限按后台功能授权，修改后对应管理员下次请求即时生效</p>
+
+<table class="admin-table">
+    <thead>
+        <tr>
+            <th>角色名称</th>
+            <th>角色代码</th>
+            <th>说明</th>
+            <th>权限范围</th>
+            <th>管理员数</th>
+            <th>状态</th>
+            <th>操作</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (AdminRole role in roles)
+        {
+            string statusClass = role.IsActive ? "status-2" : "status-5";
+            string statusText = role.IsActive ? "启用" : "停用";
+            string activeParam = role.IsActive ? "false" : "true";
+            string toggleText = role.IsActive ? "停用" : "启用";
+            <tr>
+                <td>
+                    <strong>@role.Name</strong>
+                    @if (role.IsSystem)
+                    {
+                        <span class="badge status-3">系统内置</span>
+                    }
+                </td>
+                <td><code>@role.Code</code></td>
+                <td class="muted">@(string.IsNullOrEmpty(role.Description) ? "-" : role.Description)</td>
+                <td>
+                    @if (role.Permissions == AdminPermissions.All)
+                    {
+                        <span class="badge status-4">全部权限</span>
+                    }
+                    else
+                    {
+                        string[] permCodes = (role.Permissions ?? "").Split(',');
+                        int shown = 0;
+                        int totalPerms = 0;
+                        foreach (string code in permCodes)
+                        {
+                            if (!string.IsNullOrEmpty(code.Trim()))
+                            {
+                                totalPerms++;
+                                if (shown < 6)
+                                {
+                                    <span class="badge status-3">@AdminPermissions.Label(code.Trim())</span>
+                                    shown++;
+                                }
+                            }
+                        }
+                        if (totalPerms > 6)
+                        {
+                            <span class="muted">等 @totalPerms 项</span>
+                        }
+                    }
+                </td>
+                <td>@role.AdminCount</td>
+                <td><span class="badge @statusClass">@statusText</span></td>
+                <td>
+                    <a class="btn btn-sm" href="@Url.Action("EditRole", "Admin", new { id = role.Id })">@(role.Code == "superadmin" ? "查看" : "编辑权限")</a>
+                    @if (role.Code != "superadmin")
+                    {
+                        <form method="post" action="@Url.Action("ToggleRole", "Admin")" style="display:inline-block;">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@role.Id" />
+                            <input type="hidden" name="isActive" value="@activeParam" />
+                            <input type="submit" class="btn btn-sm" value="@toggleText" />
+                        </form>
+                        <form method="post" action="@Url.Action("DeleteRole", "Admin")" style="display:inline-block;" onsubmit="return confirm('确定删除该角色吗？');">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@role.Id" />
+                            <input type="submit" class="btn btn-sm" value="删除" />
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<div class="admin-form-box" style="margin-top:24px;">
+    <h2>权限说明</h2>
+    <p class="muted">“超级管理员”拥有全部权限且不可停用或删除；系统内置角色可调整权限但不可更改代码；已有管理员关联的角色须先转移账号才能删除或停用。</p>
+    <p><a class="btn" href="@Url.Action("Admins", "Admin")">管理管理员账号</a></p>
+</div>

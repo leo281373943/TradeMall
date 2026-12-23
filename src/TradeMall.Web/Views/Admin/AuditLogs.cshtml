@@ -1,0 +1,142 @@
+﻿@using System.Collections.Generic
+@using System.Text
+@using TradeMall.Model
+@using TradeMall.Web.Helpers
+@{
+    ViewData["MetaTitle"] = "审计日志 - 管理后台";
+    List<AdminAuditLog> logs = ViewData["Logs"] as List<AdminAuditLog> ?? new List<AdminAuditLog>();
+    List<string> modules = ViewData["Modules"] as List<string> ?? new List<string>();
+    int total = (int)(ViewData["TotalCount"] ?? 0);
+    int page = (int)(ViewData["PageIndex"] ?? 1);
+    int totalPages = total > 0 ? (total + 19) / 20 : 1;
+    string module = ViewData["Module"] as string ?? "";
+    string result = ViewData["Result"] as string ?? "";
+    string keyword = ViewData["Keyword"] as string ?? "";
+    string from = ViewData["From"] as string ?? "";
+    string to = ViewData["To"] as string ?? "";
+
+    StringBuilder pager = new StringBuilder();
+    if (totalPages > 1)
+    {
+        pager.Append("<div class=\"pager\">");
+        if (page > 1)
+        {
+            string url = Url.Action("AuditLogs", "Admin", new { module = module, result = result, keyword = keyword, from = from, to = to, page = page - 1 });
+            pager.Append("<a class=\"btn\" href=\"" + url + "\">上一页</a>");
+        }
+        pager.Append("<span>第 " + page + " / " + totalPages + " 页</span>");
+        if (page < totalPages)
+        {
+            string url = Url.Action("AuditLogs", "Admin", new { module = module, result = result, keyword = keyword, from = from, to = to, page = page + 1 });
+            pager.Append("<a class=\"btn\" href=\"" + url + "\">下一页</a>");
+        }
+        pager.Append("</div>");
+    }
+}
+<div class="admin-page-head"><h1>后台操作审计日志</h1><span class="page-meta">共 @total 条记录</span></div>
+
+<form method="get" action="@Url.Action("AuditLogs", "Admin")" class="audit-filter">
+    <div>
+        <label for="fModule">模块</label>
+        <select id="fModule" name="module">
+            <option value="">全部模块</option>
+            @foreach (string m in modules)
+            {
+                if (m == module)
+                {
+                    <option value="@m" selected="selected">@m</option>
+                }
+                else
+                {
+                    <option value="@m">@m</option>
+                }
+            }
+        </select>
+    </div>
+    <div>
+        <label for="fResult">结果</label>
+        <select id="fResult" name="result">
+            @if (result == "")
+            {
+                <option value="" selected="selected">全部</option>
+            }
+            else
+            {
+                <option value="">全部</option>
+            }
+            @if (result == "成功")
+            {
+                <option value="成功" selected="selected">成功</option>
+            }
+            else
+            {
+                <option value="成功">成功</option>
+            }
+            @if (result == "失败")
+            {
+                <option value="失败" selected="selected">失败</option>
+            }
+            else
+            {
+                <option value="失败">失败</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label for="fKeyword">关键词（操作人 / 操作 / 详情）</label>
+        <input id="fKeyword" type="text" name="keyword" value="@keyword" placeholder="如 admin、核验" />
+    </div>
+    <div>
+        <label for="fFrom">开始日期</label>
+        <input id="fFrom" type="date" name="from" value="@from" />
+    </div>
+    <div>
+        <label for="fTo">结束日期</label>
+        <input id="fTo" type="date" name="to" value="@to" />
+    </div>
+    <div>
+        <input type="submit" class="btn primary" value="筛选" />
+        <a class="btn" href="@Url.Action("AuditLogs", "Admin")">重置</a>
+    </div>
+</form>
+
+@if (logs.Count == 0)
+{
+    <p class="empty">暂无符合条件的审计记录。</p>
+}
+else
+{
+    <table class="admin-table">
+        <thead>
+            <tr>
+                <th>时间</th>
+                <th>操作人</th>
+                <th>模块</th>
+                <th>操作</th>
+                <th>目标</th>
+                <th>详情</th>
+                <th>IP 地址</th>
+                <th>结果</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (AdminAuditLog log in logs)
+            {
+                string badge = log.Result == "失败"
+                    ? "<span class=\"audit-badge fail\">失败</span>"
+                    : "<span class=\"audit-badge ok\">成功</span>";
+                <tr>
+                    <td>@log.CreatedOn.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                    <td>@(string.IsNullOrEmpty(log.AdminUsername) ? "-" : log.AdminUsername)</td>
+                    <td>@log.Module</td>
+                    <td>@AdminAuditLabel.Action(log.Action)</td>
+                    <td>@(string.IsNullOrEmpty(log.Target) ? "-" : log.Target)</td>
+                    <td class="audit-detail" title="@log.Detail">@(string.IsNullOrEmpty(log.Detail) ? "-" : log.Detail)</td>
+                    <td>@(string.IsNullOrEmpty(log.IpAddress) ? "-" : log.IpAddress)</td>
+                    <td>@Html.Raw(badge)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+@Html.Raw(pager.ToString())

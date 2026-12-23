@@ -1,0 +1,131 @@
+﻿@model TradeMall.Web.Models.MtcnViewModel
+@using System.Collections.Generic
+@using TradeMall.Common
+@using TradeMall.Model
+@{
+    Order order = ViewData["Order"] as Order;
+    List<PaymentRecord> payments = ViewData["Payments"] as List<PaymentRecord> ?? new List<PaymentRecord>();
+}
+<h1>Pay by Western Union</h1>
+@if (order == null)
+{
+    <p class="error">Order information is unavailable.</p>
+    <p><a href="@Url.Action("Track", "Order")">Track your order</a></p>
+    return;
+}
+
+<div class="order-summary">
+    <p><strong>Order No:</strong> @order.OrderNo</p>
+    <p><strong>Amount to send (USD):</strong> $@order.TotalAmount.ToString("0.00")</p>
+    @if (CurrencyHelper.CurrentCode != "USD")
+    {
+        <p class="muted">Approx. @CurrencyHelper.Format(order.TotalAmount) (@CurrencyHelper.CurrencyNote) — please remit the USD amount above.</p>
+    }
+    @if (order.DiscountAmount > 0)
+    {
+        <p class="muted">Subtotal $@order.SubtotalAmount.ToString("0.00") - Coupon @order.CouponCode (-$@order.DiscountAmount.ToString("0.00")) + Shipping $@order.ShippingFee.ToString("0.00")</p>
+    }
+    @if (!string.IsNullOrEmpty(order.ShippingMethod))
+    {
+        <p><strong>Shipping:</strong> @order.ShippingMethod</p>
+    }
+    <p><strong>Order status:</strong> @order.StatusText</p>
+</div>
+
+@Html.Partial("_OrderTimeline", order)
+
+<div class="wu-info" id="wuReceiverInfo">
+    <h2>Western Union Receiver Details</h2>
+    <p><button type="button" class="btn btn-sm" onclick="copyWuInfo()">Copy Receiver Details</button></p>
+    <p><strong>Receiver First Name:</strong> @AppConfig.WuReceiverFirstName</p>
+    <p><strong>Receiver Last Name:</strong> @AppConfig.WuReceiverLastName</p>
+    <p><strong>Country:</strong> @AppConfig.WuCountry</p>
+    <p><strong>City:</strong> @AppConfig.WuCity</p>
+    <p><strong>Security Question:</strong> @AppConfig.WuQuestion</p>
+    <p><strong>Notification Email:</strong> @AppConfig.WuEmail</p>
+</div>
+
+<div class="steps">
+    <h2>How to pay</h2>
+    <ol>
+        <li>Visit a Western Union agent location or westernunion.com and send the exact amount above.</li>
+        <li>Use the receiver details shown on this page. Keep the receipt.</li>
+        <li>Your 10-digit MTCN (Money Transfer Control Number) is printed on the receipt.</li>
+        <li>Enter the MTCN below. We will verify receipt and update your order status.</li>
+        <li>Your goods will be shipped after verification.</li>
+    </ol>
+</div>
+
+@if (payments.Count > 0)
+{
+    <div class="submitted">
+        <h2>Submitted Transfer Information</h2>
+        <table class="cart-table">
+            <thead><tr><th>MTCN</th><th>Sender</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead>
+            <tbody>
+                @foreach (PaymentRecord record in payments)
+                {
+                    <tr>
+                        <td>@record.Mtcn</td>
+                        <td>@record.SenderName</td>
+                        <td>@(record.Amount.HasValue ? "$" + record.Amount.Value.ToString("0.00") : "-")</td>
+                        <td>@(record.IsVerified ? "Verified" : "Pending verification")</td>
+                        <td>@record.CreatedOn.ToString("yyyy-MM-dd HH:mm")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@if (order.Status != (int)OrderStatus.PaymentVerified && order.Status != (int)OrderStatus.Shipped && order.Status != (int)OrderStatus.Completed)
+{
+    using (Html.BeginForm("SubmitMtcn", "Order", FormMethod.Post))
+    {
+        @Html.AntiForgeryToken()
+        @Html.ValidationSummary(true)
+        @Html.HiddenFor(m => m.OrderNo)
+        @Html.HiddenFor(m => m.Token)
+        <fieldset>
+            <legend>Submit Your MTCN</legend>
+            <p>
+                <label>MTCN (10 digits)</label><br />
+                @Html.TextBoxFor(m => m.Mtcn)
+                @Html.ValidationMessageFor(m => m.Mtcn)
+            </p>
+            <p>
+                <label>Sender Name</label><br />
+                @Html.TextBoxFor(m => m.SenderName)
+                @Html.ValidationMessageFor(m => m.SenderName)
+            </p>
+            <p>
+                <label>Amount Sent (USD)</label><br />
+                @Html.TextBoxFor(m => m.Amount)
+            </p>
+            <p>
+                <label>Sent Date (yyyy-MM-dd)</label><br />
+                @Html.TextBoxFor(m => m.SentDate, new { placeholder = "2026-12-12" })
+            </p>
+            <p><input type="submit" class="btn primary" value="Submit Transfer Info" /></p>
+        </fieldset>
+    }
+}
+
+<script type="text/javascript">
+function copyWuInfo() {
+    var box = document.getElementById('wuReceiverInfo');
+    if (!box) return;
+    var text = box.innerText || box.textContent || '';
+    var area = document.createElement('textarea');
+    area.value = text;
+    document.body.appendChild(area);
+    area.select();
+    try {
+        document.execCommand('copy');
+        alert('Receiver details copied to clipboard.');
+    } catch (e) {
+        alert('Copy failed, please select the text manually.');
+    }
+    document.body.removeChild(area);
+}
+</script>

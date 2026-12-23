@@ -1,0 +1,34 @@
+﻿@using System.Collections.Generic
+@using TradeMall.Model
+@{
+    Customer customer = ViewData["Customer"] as Customer;
+    List<Order> orders = ViewData["Orders"] as List<Order> ?? new List<Order>();
+}
+<h1>My Orders</h1>
+<p class="muted">All orders associated with @customer.Email</p>
+
+@if (orders.Count == 0)
+{
+    <p class="muted">No orders found. <a href="@Url.Action("List", "Product")">Start shopping</a>.</p>
+}
+else
+{
+    <table class="admin-table">
+        <thead><tr><th>Order No</th><th>Date</th><th>Items</th><th>Amount</th><th>MTCN</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+            @foreach (Order order in orders)
+            {
+                <tr>
+                    <td>@order.OrderNo</td>
+                    <td>@order.CreatedOn.ToString("yyyy-MM-dd HH:mm")</td>
+                    <td>@order.Items.Count</td>
+                    <td>$@order.TotalAmount.ToString("0.00")</td>
+                    <td>@(string.IsNullOrEmpty(order.Mtcn) ? "-" : order.Mtcn)</td>
+                    <td><span class="badge status-@order.Status">@order.StatusText</span></td>
+                    <td><a href="@Url.RouteUrl("OrderPayment", new { orderNo = order.OrderNo })">View</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+<p><a href="@Url.Action("Index", "Customer")">Back to My Account</a></p>

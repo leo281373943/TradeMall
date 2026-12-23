@@ -1,0 +1,79 @@
+﻿@using System
+@using System.Collections.Generic
+@using TradeMall.Model
+@{
+    List<CustomerAddress> addresses = ViewData["Addresses"] as List<CustomerAddress> ?? new List<CustomerAddress>();
+    CustomerAddress editing = ViewData["Editing"] as CustomerAddress;
+    string formTitle = editing == null ? "Add New Address" : "Edit Address";
+    string valId = editing == null ? "0" : editing.Id.ToString();
+    string valReceiver = editing == null ? "" : editing.ReceiverName;
+    string valPhone = editing == null ? "" : editing.Phone;
+    string valCountry = editing == null ? "" : editing.Country;
+    string valAddress = editing == null ? "" : editing.Address;
+    string valCity = editing == null ? "" : editing.City;
+    string valZip = editing == null ? "" : editing.ZipCode;
+    bool valDefault = editing != null && editing.IsDefault;
+}
+<h1>Shipping Addresses</h1>
+<p class="muted">Save your frequent shipping addresses for faster checkout.</p>
+
+@if (addresses.Count == 0)
+{
+    <p class="muted">No saved addresses yet.</p>
+}
+else
+{
+    <div class="address-grid">
+        @foreach (CustomerAddress a in addresses)
+        {
+            <div class="address-card @(a.IsDefault ? "address-default" : "")">
+                @if (a.IsDefault) { <span class="address-tag">Default</span> }
+                <strong>@a.ReceiverName</strong><br />
+                @a.Address<br />
+                @(string.IsNullOrEmpty(a.City) ? "" : a.City + ", ")@a.Country
+                @(string.IsNullOrEmpty(a.ZipCode) ? "" : " " + a.ZipCode)<br />
+                @if (!string.IsNullOrEmpty(a.Phone)) { <span class="muted">@a.Phone</span><br /> }
+                <div class="card-actions">
+                    @if (!a.IsDefault)
+                    {
+                        using (Html.BeginForm("SetDefaultAddress", "Member", FormMethod.Post, new { style = "display:inline;" }))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@a.Id" />
+                            <input type="submit" class="btn btn-sm" value="Set Default" />
+                        }
+                    }
+                    <a class="btn btn-sm" href="@Url.Action("Addresses", "Member", new { edit = a.Id })">Edit</a>
+                    @using (Html.BeginForm("DeleteAddress", "Member", FormMethod.Post, new { style = "display:inline;", onsubmit = "return confirm('Delete this address?');" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@a.Id" />
+                        <input type="submit" class="btn btn-sm" value="Delete" />
+                    }
+                </div>
+            </div>
+        }
+    </div>
+}
+
+<h2>@formTitle</h2>
+@using (Html.BeginForm("SaveAddress", "Member", FormMethod.Post))
+{
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="Id" value="@valId" />
+    <fieldset>
+        <p>
+            Receiver Name: <input type="text" name="ReceiverName" value="@valReceiver" required /> &nbsp;
+            Phone: <input type="text" name="Phone" value="@valPhone" />
+        </p>
+        <p>
+            Country: <input type="text" name="Country" value="@valCountry" required /> &nbsp;
+            City: <input type="text" name="City" value="@valCity" /> &nbsp;
+            Zip Code: <input type="text" name="ZipCode" value="@valZip" style="width:110px;" />
+        </p>
+        <p>Address: <input type="text" name="Address" value="@valAddress" required style="width:420px;" /></p>
+        <p><label><input type="checkbox" name="IsDefault" value="true" @(valDefault ? "checked" : "") /> Set as default address</label></p>
+        <p><input type="submit" class="btn primary" value="Save Address" />
+           @if (editing != null) { <a class="btn" href="@Url.Action("Addresses", "Member")">Cancel</a> }</p>
+    </fieldset>
+}

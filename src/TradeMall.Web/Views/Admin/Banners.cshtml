@@ -1,0 +1,49 @@
+﻿@using System.Collections.Generic
+@using TradeMall.Model
+@{
+    List<Banner> banners = ViewData["Banners"] as List<Banner> ?? new List<Banner>();
+}
+<div class="admin-page-head"><h1>首页轮播</h1></div>
+<table class="admin-table">
+    <thead><tr><th>预览</th><th>标题</th><th>按钮</th><th>排序</th><th>启用</th><th>操作</th></tr></thead>
+    <tbody>
+        @foreach (Banner b in banners)
+        {
+            <tr>
+                <td><img src="@b.ImageUrl" alt="" style="width:90px;height:34px;object-fit:cover;border-radius:3px;" /></td>
+                <td><strong>@b.Title</strong><br /><span class="muted">@b.Subtitle</span></td>
+                <td>@b.ButtonText → @b.ButtonUrl</td>
+                <td>@b.SortOrder</td>
+                <td>@(b.IsActive ? "是" : "否")</td>
+                <td>
+                    @using (Html.BeginForm("DeleteBanner", "Admin", FormMethod.Post, new { style = "display:inline;", onsubmit = "return confirm('确定删除该轮播吗？');" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@b.Id" />
+                        <input type="submit" class="btn btn-sm" value="删除" />
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<h2>新增轮播</h2>
+@using (Html.BeginForm("SaveBanner", "Admin", FormMethod.Post))
+{
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="Id" value="0" />
+    <p>标题：<input type="text" name="Title" required style="width:400px;" /> &nbsp; 图片地址：<input type="text" name="ImageUrl" id="BannerImageUrl" style="width:360px;" /><br />
+        <div class="au-preview" id="bannerPreview"></div></p>
+    <p>副标题：<input type="text" name="Subtitle" style="width:520px;" /></p>
+    <p>按钮文字：<input type="text" name="ButtonText" /> &nbsp; 按钮链接：<input type="text" name="ButtonUrl" /> &nbsp; 排序：<input type="number" name="SortOrder" value="10" style="width:70px;" /></p>
+    <p><label><input type="checkbox" name="IsActive" value="true" checked /> 启用</label></p>
+    <p><input type="submit" class="btn primary" value="保存轮播" /></p>
+}
+<script type="text/javascript">
+    (function () {
+        if (window.TradeMall && window.TradeMall.AdminUpload) {
+            window.TradeMall.AdminUpload.bindSingle({ inputId: 'BannerImageUrl', category: 'banners', previewId: 'bannerPreview' });
+        }
+    })();
+</script>

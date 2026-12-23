@@ -1,0 +1,28 @@
+﻿@using System.Collections.Generic
+@using TradeMall.Model
+@{
+    List<ShippingMethod> methods = ViewData["ShippingMethods"] as List<ShippingMethod> ?? new List<ShippingMethod>();
+}
+<h1>Shipping &amp; Delivery</h1>
+<div class="info-card">
+    <p>We ship worldwide from China. Choose the service that best fits your timeline and order size at checkout. Freight is calculated from the base fee plus per-kg rate, and is automatically free when your order reaches the threshold.</p>
+    <table class="admin-table">
+        <thead><tr><th>Service</th><th>Estimated Delivery</th><th>Base Fee</th><th>Per KG</th><th>Free Over</th></tr></thead>
+        <tbody>
+            @foreach (ShippingMethod m in methods)
+            {
+                <tr>
+                    <td><strong>@m.Name</strong></td>
+                    <td>@m.EstimatedDays</td>
+                    <td>@CurrencyHelper.Format(m.BaseFee)</td>
+                    <td>@CurrencyHelper.Format(m.PerKgFee)</td>
+                    <td>@(m.FreeThreshold.HasValue ? CurrencyHelper.Format(m.FreeThreshold.Value) : "-")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <h2>Dispatch &amp; Tracking</h2>
+    <p>Orders are dispatched within 2-5 business days after Western Union payment verification. A tracking number will be emailed to you once the parcel is shipped. You can also follow progress on the <a href="@Url.Action("Track", "Order")">Track Order</a> page.</p>
+    <h2>Customs &amp; Duties</h2>
+    <p>Import duties and taxes, if any, are determined by the destination country and are the buyer's responsibility. We declare accurate values and provide commercial invoices for customs clearance.</p>
+</div>

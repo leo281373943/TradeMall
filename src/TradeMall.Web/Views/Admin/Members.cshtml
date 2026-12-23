@@ -1,0 +1,52 @@
+﻿@using System
+@using System.Collections.Generic
+@using TradeMall.Model
+@{
+    List<MemberListItem> members = ViewData["Members"] as List<MemberListItem> ?? new List<MemberListItem>();
+    int total = Convert.ToInt32(ViewData["TotalCount"]);
+    int page = Convert.ToInt32(ViewData["PageIndex"]);
+    int pageCount = (int)Math.Ceiling((double)total / 20);
+}
+<div class="admin-page-head">
+    <h1>会员管理</h1>
+    <a class="btn" href="@Url.Action("MemberLevels", "Admin")">会员等级配置</a>
+</div>
+<p class="muted">共 @total 位会员 · 积分随订单确认收款自动发放，取消订单自动扣回</p>
+
+<table class="admin-table">
+    <thead><tr><th>编号</th><th>会员</th><th>国家</th><th>会员等级</th><th>累计消费</th><th>可用积分</th><th>订单数</th><th>状态</th><th>注册时间</th><th>积分调整</th></tr></thead>
+    <tbody>
+        @foreach (MemberListItem m in members)
+        {
+            <tr>
+                <td>@m.Id</td>
+                <td><strong>@m.Name</strong><br /><span class="muted">@m.Email</span></td>
+                <td>@(string.IsNullOrEmpty(m.Country) ? "-" : m.Country)</td>
+                <td><span class="badge status-3">@(string.IsNullOrEmpty(m.LevelName) ? "普通会员" : m.LevelName)</span></td>
+                <td>@m.TotalSpent.ToString("0.00") 美元</td>
+                <td><strong>@m.PointsBalance</strong> <a href="@Url.Action("MemberPoints", "Admin", new { customerId = m.Id })" title="查看积分变动明细" style="font-size:12px;">明细</a></td>
+                <td>@m.OrderCount</td>
+                <td>@(m.IsActive ? "正常" : "已停用")</td>
+                <td>@m.CreatedOn.ToString("yyyy-MM-dd")</td>
+                <td>
+                    @using (Html.BeginForm("AdjustPoints", "Admin", FormMethod.Post))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="customerId" value="@m.Id" />
+                        <input type="text" name="delta" value="0" style="width:60px;" title="正数增加，负数扣减" />
+                        <input type="text" name="remark" placeholder="调整原因" style="width:90px;" />
+                        <input type="submit" class="btn btn-sm" value="调整" />
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<div class="pager">
+    @for (int i = 1; i <= pageCount; i++)
+    {
+        if (i == page) { <strong class="current">@i</strong> }
+        else { <a href="@Url.Action("Members", "Admin", new { page = i })">@i</a> }
+    }
+</div>

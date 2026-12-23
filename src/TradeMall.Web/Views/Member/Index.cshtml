@@ -1,0 +1,121 @@
+﻿@using System
+@using System.Collections.Generic
+@using TradeMall.Model
+@using TradeMall.Web.Helpers
+@{
+    Customer customer = ViewData["Customer"] as Customer;
+    MemberLevel level = ViewData["Level"] as MemberLevel;
+    MemberLevel nextLevel = ViewData["NextLevel"] as MemberLevel;
+    List<MemberLevel> levels = ViewData["Levels"] as List<MemberLevel> ?? new List<MemberLevel>();
+    List<Order> orders = ViewData["Orders"] as List<Order> ?? new List<Order>();
+    List<CustomerAddress> addresses = ViewData["Addresses"] as List<CustomerAddress> ?? new List<CustomerAddress>();
+    List<MemberPoint> points = ViewData["Points"] as List<MemberPoint> ?? new List<MemberPoint>();
+    int pointsTotal = Convert.ToInt32(ViewData["PointsTotal"]);
+    string discountText = level == null ? "0%" : (level.DiscountRate * 100).ToString("0.#") + "%";
+    string pointsRateText = level == null ? "1x" : level.PointsRate.ToString("0.##") + "x";
+    decimal progress = 0;
+    string progressText = "You have reached the highest tier.";
+    if (nextLevel != null)
+    {
+        decimal gap = nextLevel.MinSpent - customer.TotalSpent;
+        progress = nextLevel.MinSpent > 0 ? (customer.TotalSpent / nextLevel.MinSpent * 100) : 100;
+        if (progress > 100) { progress = 100; }
+        progressText = "Spend " + gap.ToString("0.00") + " USD more to reach " + MemberLabel.LevelName(nextLevel.Name) + ".";
+    }
+    CustomerAddress defaultAddr = null;
+    foreach (CustomerAddress a in addresses) { if (a.IsDefault) { defaultAddr = a; break; } }
+    if (defaultAddr == null && addresses.Count > 0) { defaultAddr = addresses[0]; }
+}
+<h1>Member Center</h1>
+<p class="muted">Welcome, <strong>@customer.Name</strong> &middot; @customer.Email</p>
+
+<div class="member-hero">
+    <div class="member-tier">
+        <span class="member-tier-label">YOUR MEMBERSHIP</span>
+        <h2>@(level == null ? "Standard" : MemberLabel.LevelName(level.Name))</h2>
+        <p>@(level == null ? "" : MemberLabel.LevelDescription(level.Name))</p>
+        <div class="member-perks">
+            <span><strong>@discountText</strong> Order Discount</span>
+            <span><strong>@pointsRateText</strong> Points Rate</span>
+            <span><strong>@customer.PointsBalance</strong> Points Available</span>
+        </div>
+    </div>
+    <div class="member-progress">
+        <div class="member-progress-head">
+            <span>Lifetime Spend: <strong>@customer.TotalSpent.ToString("0.00") USD</strong></span>
+            @if (nextLevel != null) { <span>Next: <strong>@MemberLabel.LevelName(nextLevel.Name)</strong> (@nextLevel.MinSpent.ToString("0.00") USD)</span> }
+        </div>
+        <div class="progress-track"><div class="progress-fill" style="width:@(progress.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture))%;"></div></div>
+        <p class="muted">@progressText</p>
+    </div>
+</div>
+
+<div class="action-bar">
+    <a class="btn primary" href="@Url.Action("Redeem", "Member")">Redeem Points</a>
+    <a class="btn" href="@Url.Action("Points", "Member")">Points History (@pointsTotal)</a>
+    <a class="btn" href="@Url.Action("Addresses", "Member")">Shipping Addresses</a>
+    <a class="btn" href="@Url.Action("Orders", "Customer")">My Orders (@orders.Count)</a>
+    <a class="btn" href="@Url.Action("Profile", "Customer")">Edit Profile</a>
+</div>
+
+<h2>Membership Tiers</h2>
+<table class="admin-table">
+    <thead><tr><th>Level</th><th>Spend Required</th><th>Order Discount</th><th>Points Rate</th><th>Benefits</th></tr></thead>
+    <tbody>
+        @foreach (MemberLevel lv in levels)
+        {
+            string rowClass = level != null && lv.Id == level.Id ? "member-current-row" : "";
+            <tr class="@rowClass">
+                <td><strong>@MemberLabel.LevelName(lv.Name)</strong>@(level != null && lv.Id == level.Id ? " (Current)" : "")</td>
+                <td>@lv.MinSpent.ToString("0.00") USD</td>
+                <td>@((lv.DiscountRate * 100).ToString("0.#"))%</td>
+                <td>@lv.PointsRate.ToString("0.##")x</td>
+                <td>@MemberLabel.LevelDescription(lv.Name)</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<div class="member-two-col">
+    <div>
+        <h2>Recent Points <a class="muted" style="font-size:13px;font-weight:400;" href="@Url.Action("Points", "Member")">View all &raquo;</a></h2>
+        @if (points.Count == 0)
+        {
+            <p class="muted">No points yet. Points are awarded automatically once your order payment is verified.</p>
+        }
+        else
+        {
+            <table class="admin-table">
+                <thead><tr><th>Date</th><th>Type</th><th>Points</th><th>Note</th></tr></thead>
+                <tbody>
+                    @foreach (MemberPoint p in points)
+                    {
+                        <tr>
+                            <td>@p.CreatedOn.ToString("yyyy-MM-dd")</td>
+                            <td>@MemberLabel.PointTypeText(p.Type)</td>
+                            <td><strong class="@(p.ChangeAmount >= 0 ? "points-plus" : "points-minus")">@(p.ChangeAmount >= 0 ? "+" : "")@p.ChangeAmount</strong></td>
+                            <td>@MemberLabel.PointRemark(p.Remark)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+    <div>
+        <h2>Default Shipping Address</h2>
+        @if (defaultAddr == null)
+        {
+            <p class="muted">No saved address yet. <a href="@Url.Action("Addresses", "Member")">Add one</a> for faster checkout.</p>
+        }
+        else
+        {
+            <div class="info-card">
+                <strong>@defaultAddr.ReceiverName</strong><br />
+                @defaultAddr.Address<br />
+                @(string.IsNullOrEmpty(defaultAddr.City) ? "" : defaultAddr.City + ", ")@defaultAddr.Country
+                @(string.IsNullOrEmpty(defaultAddr.ZipCode) ? "" : " " + defaultAddr.ZipCode)<br />
+                @if (!string.IsNullOrEmpty(defaultAddr.Phone)) { <span class="muted">@defaultAddr.Phone</span> }
+            </div>
+        }
+    </div>
+</div>

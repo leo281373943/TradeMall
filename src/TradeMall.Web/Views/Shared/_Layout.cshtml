@@ -1,0 +1,250 @@
+﻿@using System.Collections.Generic
+@using TradeMall.BLL
+@using TradeMall.Common
+@using TradeMall.DAL
+@using TradeMall.Model
+@{
+    string metaTitle = ViewData["MetaTitle"] as string ?? AppConfig.SiteName;
+    string metaDescription = ViewData["MetaDescription"] as string ?? AppConfig.SiteName;
+    string metaKeywords = ViewData["MetaKeywords"] as string ?? "wholesale,foreign trade";
+    string canonical = ViewData["Canonical"] as string ?? AppConfig.SiteUrl;
+    string[] breadcrumb = ViewData["Breadcrumb"] as string[];
+    List<Category> categories = ViewData["Categories"] as List<Category>;
+    Customer customer = ViewData["CurrentCustomer"] as Customer;
+    int wishlistCount = Convert.ToInt32(ViewData["WishlistCount"]);
+    int compareCount = Convert.ToInt32(ViewData["CompareCount"]);
+
+    string controller = ViewContext.RouteData.Values["controller"] as string ?? "";
+    string action = ViewContext.RouteData.Values["action"] as string ?? "";
+    List<CartItem> cartItems = Session["TradeMall_Cart"] as List<CartItem>;
+    int cartCount = 0;
+    if (cartItems != null)
+    {
+        foreach (CartItem ci in cartItems)
+        {
+            cartCount += ci.Quantity;
+        }
+    }
+
+    SettingDAL settings = new SettingDAL();
+    string supportEmail = settings.GetValue("SupportEmail", "sales@trademall.example.com");
+    string whatsapp = settings.GetValue("WhatsApp", "");
+    string skype = settings.GetValue("Skype", "");
+
+    string homeActive = (controller == "Home" && action == "Index") ? "nav-active" : "";
+    string productsActive = controller == "Product" ? "nav-active" : "";
+    string dealsActive = (action == "Deals") ? "nav-active" : "";
+    string distActive = controller == "Distributor" ? "nav-active" : "";
+    string cartBadge = cartCount > 0 ? "<span class=\"count-pill\">" + cartCount + "</span>" : "";
+    string wishBadge = wishlistCount > 0 ? "<span class=\"count-pill\">" + wishlistCount + "</span>" : "";
+    string compareBadge = compareCount > 0 ? "<span class=\"count-pill\">" + compareCount + "</span>" : "";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>@metaTitle</title>
+    <meta name="description" content="@metaDescription" />
+    <meta name="keywords" content="@metaKeywords" />
+    <link rel="canonical" href="@canonical" />
+    <meta property="og:title" content="@metaTitle" />
+    <meta property="og:description" content="@metaDescription" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="@canonical" />
+    <meta property="og:site_name" content="@AppConfig.SiteName" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link href="@Url.Content("~/Content/Site.css?v=20261223g")" rel="stylesheet" type="text/css" />
+    <script src="@Url.Content("~/Scripts/gallery.js?v=20261223g")" type="text/javascript"></script>
+    <script src="@Url.Content("~/Scripts/slider.js?v=20261223g")" type="text/javascript"></script>
+    <script src="@Url.Content("~/Scripts/image-enhance.js?v=20261223g")" type="text/javascript"></script>
+    <script type="application/ld+json">
+    {"@@context":"http://schema.org","@@type":"Organization","name":"@AppConfig.SiteName","url":"@AppConfig.SiteUrl"}
+    </script>
+</head>
+<body>
+    <div class="topbar">
+        <div class="container">
+            <span>Factory-direct wholesale &middot; Low MOQ &middot; Worldwide shipping &middot; Western Union</span>
+            <span class="topbar-right">
+                @if (customer != null)
+                {
+                    <a href="@Url.Action("Index", "Customer")">Hi, @customer.Name</a>
+                    <a href="@Url.Action("Index", "Member")">Member Center</a>
+                    <a href="@Url.Action("Logout", "Customer")">Sign Out</a>
+                }
+                else
+                {
+                    <a href="@Url.Action("Login", "Customer")">Sign In</a>
+                    <a href="@Url.Action("Register", "Customer")">Register</a>
+                }
+                <a href="@Url.Action("Track", "Order")">Track Order</a>
+                <a href="@Url.Action("Contact", "Home")">Support</a>
+            </span>
+        </div>
+    </div>
+    <div class="header">
+        <div class="container">
+            <a class="logo" href="@Url.Action("Index", "Home")">@AppConfig.SiteName<small>GLOBAL WHOLESALE</small></a>
+            <div class="header-links">
+                <form action="@Url.Action("Set", "Currency")" method="get" class="currency-switcher">
+                    <input type="hidden" name="returnUrl" value="@Request.RawUrl" />
+                    <select name="code" onchange="this.form.submit()" aria-label="Display currency">
+                        @foreach (string cur in CurrencyHelper.Codes)
+                        {
+                            <option value="@cur" @(cur == CurrencyHelper.CurrentCode ? "selected" : "")>@cur @CurrencyHelper.Symbol(cur)</option>
+                        }
+                    </select>
+                </form>
+                <a href="@Url.Action("Index", "Compare")">Compare @Html.Raw(compareBadge)</a>
+                <a href="@Url.Action("Index", "Wishlist")">Wishlist @Html.Raw(wishBadge)</a>
+                <a href="@Url.Action("Index", "Cart")" class="cart-link">Cart @Html.Raw(cartBadge)</a>
+                <a class="btn btn-sm" href="@Url.Action("Apply", "Distributor")">Earn Commission</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="nav" id="mainNav">
+        <div class="container">
+            <button type="button" class="nav-toggle" id="navToggle" aria-label="Toggle menu">&#9776; Menu</button>
+            <div class="nav-menu">
+                <a class="@homeActive" href="@Url.Action("Index", "Home")">Home</a>
+                <a class="@productsActive" href="@Url.Action("List", "Product")">All Products</a>
+                <a class="@dealsActive" href="@Url.Action("Deals", "Product")">Deals</a>
+                @if (categories != null)
+                {
+                    foreach (Category category in categories)
+                    {
+                        <a href="@Url.RouteUrl("CategoryList", new { slug = category.Slug })">@category.Name</a>
+                    }
+                }
+                <a href="@Url.Action("Index", "Member")">Member Center</a>
+                <a class="@distActive" href="@Url.Action("Apply", "Distributor")">Affiliate</a>
+            </div>
+            <form action="@Url.RouteUrl("ProductSearch")" method="get" class="search-form">
+                <input type="text" name="keyword" placeholder="Search products..." />
+                <input type="submit" value="Search" />
+            </form>
+        </div>
+    </div>
+
+    <div class="container">
+        @if (breadcrumb != null && breadcrumb.Length > 0)
+        {
+            <div class="breadcrumb">
+                <a href="@Url.Action("Index", "Home")">Home</a>
+                @{ int crumbStart = (breadcrumb.Length > 0 && breadcrumb[0] == "Home") ? 1 : 0; }
+                @for (int i = crumbStart; i < breadcrumb.Length; i++)
+                {
+                    <span> &gt; </span><span>@breadcrumb[i]</span>
+                }
+            </div>
+        }
+
+        @if (TempData["Message"] != null)
+        {
+            <div class="message">@TempData["Message"]</div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="error">@TempData["Error"]</div>
+        }
+
+        @RenderBody()
+    </div>
+
+    <div class="newsletter-bar">
+        <div class="container newsletter-inner">
+            <div>
+                <h3>Get Wholesale Deals First</h3>
+                <p>Subscribe for new arrivals, bulk offers and sourcing tips. No spam.</p>
+            </div>
+            @using (Html.BeginForm("Subscribe", "Home", FormMethod.Post, new { @class = "newsletter-form" }))
+            {
+                @Html.AntiForgeryToken()
+                <input type="text" name="email" placeholder="Your email address" />
+                <input type="submit" class="btn primary" value="Subscribe" />
+            }
+        </div>
+    </div>
+
+    <div class="footer">
+        <div class="container">
+            <div class="footer-cols">
+                <div>
+                    <h4>Shop</h4>
+                    <a href="@Url.Action("List", "Product")">All Products</a>
+                    <a href="@Url.Action("Deals", "Product")">Special Deals</a>
+                    <a href="@Url.Action("Index", "Wishlist")">My Wishlist</a>
+                    <a href="@Url.Action("Index", "Cart")">Shopping Cart</a>
+                </div>
+                <div>
+                    <h4>Support</h4>
+                    <a href="@Url.Action("Faq", "Home")">FAQ</a>
+                    <a href="@Url.Action("Shipping", "Home")">Shipping &amp; Delivery</a>
+                    <a href="@Url.Action("Returns", "Home")">Returns &amp; Refunds</a>
+                    <a href="@Url.Action("Track", "Order")">Track Order</a>
+                    <a href="@Url.Action("Contact", "Home")">Contact Us</a>
+                    <a href="@Url.Action("Privacy", "Home")">Privacy Policy</a>
+                    <a href="@Url.Action("Terms", "Home")">Terms of Service</a>
+                </div>
+                <div>
+                    <h4>Company</h4>
+                    <a href="@Url.Action("About", "Home")">About Us</a>
+                    <a href="@Url.Action("Apply", "Distributor")">Affiliate Program</a>
+                    <a href="@Url.Action("Login", "Distributor")">Distributor Center</a>
+                    <a href="@Url.RouteUrl("Sitemap")">Sitemap</a>
+                    <a href="@Url.Action("Login", "Admin")">Admin</a>
+                </div>
+                <div>
+                    <h4>Contact &amp; Payment</h4>
+                    <p>Email: @supportEmail</p>
+                    @if (!string.IsNullOrEmpty(whatsapp)) { <p>WhatsApp: @whatsapp</p> }
+                    @if (!string.IsNullOrEmpty(skype)) { <p>Skype: @skype</p> }
+                    <p>Payment: Western Union (MTCN)</p>
+                </div>
+            </div>
+            <p class="copyright">&copy; 2026 @AppConfig.SiteName. All rights reserved. Factory direct wholesale from China.</p>
+        </div>
+    </div>
+
+    <div class="floating-contact">
+        <a href="mailto:@supportEmail" title="Email us" class="float-btn float-email">&#9993;</a>
+        @if (!string.IsNullOrEmpty(whatsapp))
+        {
+            <a href="https://wa.me/@whatsapp.Replace("+", "")" target="_blank" title="WhatsApp" class="float-btn float-wa">WA</a>
+        }
+        <a href="@Url.Action("Contact", "Home")" title="Send inquiry" class="float-btn float-chat">?</a>
+    </div>
+    <div id="cookieConsent" class="cookie-consent" style="display:none;">
+        <div class="cookie-inner">
+            <span>We use essential cookies for your cart, wishlist, comparison and currency preference. By continuing you accept our <a href="@Url.Action("Privacy", "Home")">Privacy Policy</a> and <a href="@Url.Action("Terms", "Home")">Terms</a>.</span>
+            <button type="button" id="cookieAccept" class="btn primary btn-sm">Accept</button>
+        </div>
+    </div>
+    <script type="text/javascript">
+        (function () {
+            var toggle = document.getElementById('navToggle');
+            var nav = document.getElementById('mainNav');
+            if (toggle && nav) {
+                toggle.onclick = function () {
+                    nav.className = nav.className.indexOf('open') >= 0 ? 'nav' : 'nav open';
+                };
+            }
+            // GDPR cookie consent (local only, no tracking cookies)
+            var bar = document.getElementById('cookieConsent');
+            var btn = document.getElementById('cookieAccept');
+            var key = 'TradeMall_CookieConsent';
+            var accepted = false;
+            try { accepted = document.cookie.indexOf(key + '=1') >= 0; } catch (e) {}
+            if (!accepted && bar) {
+                bar.style.display = 'block';
+                if (btn) btn.onclick = function () {
+                    try { document.cookie = key + '=1; path=/; max-age=' + (60 * 60 * 24 * 365); } catch (e) {}
+                    bar.style.display = 'none';
+                };
+            }
+        })();
+    </script>
+</body>
+</html>

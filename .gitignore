@@ -1,0 +1,29 @@
+# 编译产物
+**/bin/
+**/obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.cache
+*.pdb
+*.dll
+*.exe
+
+# 临时/诊断目录
+.viewcheck/
+.e2e/
+.app_host.config
+.wb-migrate-backup*/
+
+# 工作区元数据
+.workbuddy/
+
+# 上传的运行时图片（保留目录结构与防脚本 web.config）
+src/TradeMall.Web/Content/uploads/*
+!src/TradeMall.Web/Content/uploads/web.config
+
+# 备份与日志
+*.log
+*.bak
+*.sql.bak

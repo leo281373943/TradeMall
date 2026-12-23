@@ -1,0 +1,81 @@
+﻿@using System
+@using System.Collections.Generic
+@using TradeMall.Model
+@{
+    List<MemberPoint> points = ViewData["Points"] as List<MemberPoint> ?? new List<MemberPoint>();
+    Customer customer = ViewData["Customer"] as Customer;
+    int customerId = customer == null ? 0 : customer.Id;
+    int total = Convert.ToInt32(ViewData["TotalCount"]);
+    int page = Convert.ToInt32(ViewData["PageIndex"]);
+    int type = Convert.ToInt32(ViewData["TypeFilter"]);
+    int totalEarned = Convert.ToInt32(ViewData["TotalEarned"]);
+    int totalSpent = Convert.ToInt32(ViewData["TotalSpent"]);
+    int recordCount = Convert.ToInt32(ViewData["RecordCount"]);
+    int balance = customer == null ? 0 : customer.PointsBalance;
+    int pageCount = (int)Math.Ceiling((double)total / 20);
+    string c0 = type == 0 ? "active" : "";
+    string c1 = type == 1 ? "active" : "";
+    string c2 = type == 2 ? "active" : "";
+    string c3 = type == 3 ? "active" : "";
+    string c4 = type == 4 ? "active" : "";
+}
+<div class="admin-page-head">
+    <h1>积分变动明细</h1>
+    <a class="btn" href="@Url.Action("Members", "Admin")">返回会员管理</a>
+</div>
+<p class="muted">会员：<strong>@(customer == null ? "-" : customer.Name)</strong>
+    @(customer == null ? "" : "（" + customer.Email + "）") · 共 @recordCount 条流水</p>
+
+<div class="stats stats-4">
+    <div class="stat"><span>当前可用积分</span><strong>@balance</strong></div>
+    <div class="stat"><span>累计获得</span><strong class="points-plus">+@totalEarned</strong></div>
+    <div class="stat"><span>累计消耗/扣回</span><strong class="points-minus">-@totalSpent</strong></div>
+    <div class="stat"><span>流水条数</span><strong>@recordCount</strong></div>
+</div>
+
+<div class="points-filters">
+    <a class="@c0" href="@Url.Action("MemberPoints", "Admin", new { customerId = customerId, type = 0 })">全部</a>
+    <a class="@c1" href="@Url.Action("MemberPoints", "Admin", new { customerId = customerId, type = 1 })">购物获得</a>
+    <a class="@c2" href="@Url.Action("MemberPoints", "Admin", new { customerId = customerId, type = 2 })">兑换优惠券</a>
+    <a class="@c3" href="@Url.Action("MemberPoints", "Admin", new { customerId = customerId, type = 3 })">后台调整</a>
+    <a class="@c4" href="@Url.Action("MemberPoints", "Admin", new { customerId = customerId, type = 4 })">订单取消扣回</a>
+</div>
+
+@if (points.Count == 0)
+{
+    <p class="muted">该会员暂无积分变动记录。</p>
+}
+else
+{
+    <table class="admin-table">
+        <thead><tr><th>时间</th><th>变动类型</th><th>积分变动</th><th>变动后余额</th><th>关联订单</th><th>备注</th></tr></thead>
+        <tbody>
+            @foreach (MemberPoint p in points)
+            {
+                <tr>
+                    <td>@p.CreatedOn.ToString("yyyy-MM-dd HH:mm")</td>
+                    <td>@p.TypeText</td>
+                    <td><strong class="@(p.ChangeAmount >= 0 ? "points-plus" : "points-minus")">@(p.ChangeAmount >= 0 ? "+" : "")@p.ChangeAmount</strong></td>
+                    <td>@p.BalanceAfter</td>
+                    <td>@(string.IsNullOrEmpty(p.RelatedOrderNo) ? "-" : p.RelatedOrderNo)</td>
+                    <td>@p.Remark</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <div class="pager">
+        @if (page > 1)
+        {
+            <a href="@Url.Action("MemberPoints", "Admin", new { customerId = customerId, page = page - 1, type = type })">上一页</a>
+        }
+        @for (int i = 1; i <= pageCount; i++)
+        {
+            if (i == page) { <strong class="current">@i</strong> }
+            else { <a href="@Url.Action("MemberPoints", "Admin", new { customerId = customerId, page = i, type = type })">@i</a> }
+        }
+        @if (page < pageCount)
+        {
+            <a href="@Url.Action("MemberPoints", "Admin", new { customerId = customerId, page = page + 1, type = type })">下一页</a>
+        }
+    </div>
+}

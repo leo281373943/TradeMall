@@ -1,0 +1,56 @@
+﻿@using System
+@using System.Collections.Generic
+@using TradeMall.Model
+@{
+    List<ProductReview> reviews = ViewData["Reviews"] as List<ProductReview> ?? new List<ProductReview>();
+    int total = Convert.ToInt32(ViewData["TotalCount"]);
+    int page = Convert.ToInt32(ViewData["PageIndex"]);
+    int status = Convert.ToInt32(ViewData["Status"]);
+}
+<div class="admin-page-head"><h1>评价审核</h1></div>
+<div class="action-bar">
+    <a class="btn btn-sm @(status == -1 ? "primary" : "")" href="@Url.Action("Reviews", "Admin", new { status = -1 })">全部</a>
+    <a class="btn btn-sm @(status == 0 ? "primary" : "")" href="@Url.Action("Reviews", "Admin", new { status = 0 })">待审核</a>
+    <a class="btn btn-sm @(status == 1 ? "primary" : "")" href="@Url.Action("Reviews", "Admin", new { status = 1 })">已通过</a>
+    <a class="btn btn-sm @(status == 2 ? "primary" : "")" href="@Url.Action("Reviews", "Admin", new { status = 2 })">已拒绝</a>
+    <span class="muted">共 @total 条评价</span>
+</div>
+<table class="admin-table">
+    <thead><tr><th>编号</th><th>商品</th><th>客户</th><th>评分</th><th>标题 / 内容</th><th>状态</th><th>操作</th></tr></thead>
+    <tbody>
+        @foreach (ProductReview r in reviews)
+        {
+            string reviewStatusText = r.Status == 1 ? "已通过" : (r.Status == 2 ? "已拒绝" : "待审核");
+            <tr>
+                <td>@r.Id</td>
+                <td>@r.ProductName</td>
+                <td>@r.CustomerName<br /><span class="muted">@r.CustomerEmail</span></td>
+                <td><span class="rating-stars">@r.Rating ★</span></td>
+                <td><strong>@r.Title</strong><br />@r.Content</td>
+                <td><span class="badge @(r.Status == 1 ? "status-4" : (r.Status == 2 ? "status-5" : "status-1"))">@reviewStatusText</span></td>
+                <td>
+                    @using (Html.BeginForm("ReviewStatus", "Admin", FormMethod.Post, new { style = "display:inline;" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@r.Id" />
+                        <input type="hidden" name="status" value="1" />
+                        <input type="submit" class="btn btn-sm" value="通过" />
+                    }
+                    @using (Html.BeginForm("ReviewStatus", "Admin", FormMethod.Post, new { style = "display:inline;" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@r.Id" />
+                        <input type="hidden" name="status" value="2" />
+                        <input type="submit" class="btn btn-sm" value="拒绝" />
+                    }
+                    @using (Html.BeginForm("DeleteReview", "Admin", FormMethod.Post, new { style = "display:inline;", onsubmit = "return confirm('确定删除该评价吗？');" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@r.Id" />
+                        <input type="submit" class="btn btn-sm" value="删除" />
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

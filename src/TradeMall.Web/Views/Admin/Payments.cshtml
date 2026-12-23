@@ -1,0 +1,60 @@
+﻿@using System
+@using System.Collections.Generic
+@using TradeMall.Model
+@{
+    List<PaymentRecord> payments = ViewData["Payments"] as List<PaymentRecord> ?? new List<PaymentRecord>();
+    List<PaymentRecord> verified = ViewData["VerifiedPayments"] as List<PaymentRecord> ?? new List<PaymentRecord>();
+    int totalCount = Convert.ToInt32(ViewData["TotalCount"]);
+}
+<h1>待核验的西联汇款</h1>
+<p>待核验共 @totalCount 笔</p>
+
+<table class="admin-table">
+    <thead><tr><th>汇款单号</th><th>汇款人</th><th>金额</th><th>汇款日期</th><th>订单编号</th><th>提交时间</th><th>操作</th></tr></thead>
+    <tbody>
+        @foreach (PaymentRecord record in payments)
+        {
+            <tr>
+                <td>@record.Mtcn</td>
+                <td>@record.SenderName</td>
+                <td>@(record.Amount.HasValue ? record.Amount.Value.ToString("0.00") + " 美元" : "-")</td>
+                <td>@(record.SentDate.HasValue ? record.SentDate.Value.ToString("yyyy-MM-dd") : "-")</td>
+                <td>@record.OrderId</td>
+                <td>@record.CreatedOn.ToString("yyyy-MM-dd HH:mm")</td>
+                <td>
+                    @using (Html.BeginForm("VerifyPayment", "Admin", FormMethod.Post))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="paymentId" value="@record.Id" />
+                        <input type="text" name="notes" placeholder="核验备注" />
+                        <input type="submit" class="btn btn-sm" value="核验通过" />
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<p class="muted">请先在西联汇款账户或代理网点确认收到款项后，再进行核验。</p>
+
+@if (verified.Count > 0)
+{
+    <h2>最近已核验</h2>
+    <table class="admin-table">
+        <thead><tr><th>汇款单号</th><th>汇款人</th><th>金额</th><th>订单编号</th><th>核验时间</th><th>核验人</th><th>备注</th></tr></thead>
+        <tbody>
+            @foreach (PaymentRecord v in verified)
+            {
+                <tr>
+                    <td>@v.Mtcn</td>
+                    <td>@v.SenderName</td>
+                    <td>@(v.Amount.HasValue ? v.Amount.Value.ToString("0.00") + " 美元" : "-")</td>
+                    <td>@v.OrderId</td>
+                    <td>@(v.VerifiedOn.HasValue ? v.VerifiedOn.Value.ToString("yyyy-MM-dd HH:mm") : "-")</td>
+                    <td>@(string.IsNullOrEmpty(v.VerifiedBy) ? "-" : v.VerifiedBy)</td>
+                    <td>@(string.IsNullOrEmpty(v.Notes) ? "-" : v.Notes)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

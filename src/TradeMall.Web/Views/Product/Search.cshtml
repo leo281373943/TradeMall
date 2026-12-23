@@ -1,0 +1,38 @@
+﻿@using System
+@using System.Collections.Generic
+@using TradeMall.Model
+@{
+    List<Product> products = ViewData["Products"] as List<Product> ?? new List<Product>();
+    string keyword = ViewData["Keyword"] as string ?? string.Empty;
+    int totalCount = Convert.ToInt32(ViewData["TotalCount"]);
+    int pageIndex = Convert.ToInt32(ViewData["PageIndex"]);
+    int pageSize = Convert.ToInt32(ViewData["PageSize"]);
+    int pageCount = (int)Math.Ceiling((double)totalCount / pageSize);
+}
+<h1>Search Results for "@keyword"</h1>
+<p class="muted">@totalCount product(s) found</p>
+
+@if (products.Count == 0)
+{
+    <p class="muted">No matching products. <a href="@Url.Action("List", "Product")">Browse all products</a>.</p>
+}
+else
+{
+    <div class="product-grid">
+        @foreach (Product product in products)
+        {
+            @Html.Partial("_ProductCard", product)
+        }
+    </div>
+}
+
+<div class="pager">
+    @if (pageIndex > 1)
+    {
+        <a href="?keyword=@Url.Encode(keyword)&page=@(pageIndex - 1)">Previous</a>
+    }
+    @if (pageIndex < pageCount)
+    {
+        <a href="?keyword=@Url.Encode(keyword)&page=@(pageIndex + 1)">Next</a>
+    }
+</div>

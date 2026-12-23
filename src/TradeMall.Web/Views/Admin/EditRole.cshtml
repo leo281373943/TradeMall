@@ -1,0 +1,86 @@
+﻿@using System.Collections.Generic
+@using System.Text
+@using TradeMall.Common
+@using TradeMall.Model
+@{
+    AdminRole role = ViewData["Role"] as AdminRole ?? new AdminRole { IsActive = true };
+    string[] groups = ViewData["Groups"] as string[] ?? AdminPermissions.Groups;
+    bool isEdit = role.Id > 0;
+    bool isSuper = role.Code == "superadmin";
+    string checkedAttr = role.IsActive ? "checked=\"checked\"" : "";
+    string readonlyAttr = (isEdit && role.IsSystem) ? "readonly=\"readonly\"" : "";
+    string[] granted = (role.Permissions ?? "").Split(',');
+}
+<div class="admin-page-head">
+    <h1>@(isEdit ? "编辑角色权限" : "新增角色")</h1>
+    <a class="btn" href="@Url.Action("Roles", "Admin")">返回角色列表</a>
+</div>
+
+<div class="admin-form-box" style="max-width:860px;">
+    <form method="post" action="@Url.Action("EditRole", "Admin")">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" value="@role.Id" />
+        <p>
+            <label for="name">角色名称</label><br />
+            <input type="text" id="name" name="name" value="@role.Name" style="width:320px;" />
+        </p>
+        <p>
+            <label for="code">角色代码</label><br />
+            <input type="text" id="code" name="code" value="@role.Code" style="width:320px;" @Html.Raw(readonlyAttr) />
+            @if (isEdit && role.IsSystem)
+            {
+                <span class="muted">（系统内置角色代码不可修改）</span>
+            }
+            else
+            {
+                <span class="muted">（小写字母、数字、下划线或连字符，创建后不可修改）</span>
+            }
+        </p>
+        <p>
+            <label for="description">角色说明</label><br />
+            <input type="text" id="description" name="description" value="@role.Description" style="width:520px;" />
+        </p>
+
+        @if (isSuper)
+        {
+            <fieldset>
+                <legend>权限范围</legend>
+                <p><span class="badge status-4">全部权限</span> 超级管理员固定拥有后台所有功能，不可调整或停用。</p>
+            </fieldset>
+        }
+        else
+        {
+            <fieldset>
+                <legend>权限范围（勾选该角色可访问的后台功能）</legend>
+                <div class="perm-grid">
+                    @foreach (string group in groups)
+                    {
+                        <div class="perm-group">
+                            <h3>@group</h3>
+                            <div class="perm-list">
+                                @foreach (string code in AdminPermissions.CodesInGroup(group))
+                                {
+                                    bool selected = false;
+                                    foreach (string g in granted)
+                                    {
+                                        if (string.Equals(g.Trim(), code, System.StringComparison.OrdinalIgnoreCase))
+                                        {
+                                            selected = true;
+                                            break;
+                                        }
+                                    }
+                                    string cb = selected ? "checked=\"checked\"" : "";
+                                    <label class="perm-item"><input type="checkbox" name="permissions" value="@code" @Html.Raw(cb) /> @AdminPermissions.Label(code)</label>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            </fieldset>
+            <p>
+                <label><input type="checkbox" name="isActive" value="true" @Html.Raw(checkedAttr) /> 启用该角色</label>
+            </p>
+        }
+        <p><input type="submit" class="btn primary" value="保存角色" /> <a class="btn" href="@Url.Action("Roles", "Admin")">取消</a></p>
+    </form>
+</div>

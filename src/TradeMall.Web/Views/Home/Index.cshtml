@@ -1,0 +1,116 @@
+﻿@using System.Collections.Generic
+@using TradeMall.Model
+@{
+    List<Banner> banners = ViewData["Banners"] as List<Banner> ?? new List<Banner>();
+    List<Product> featured = ViewData["Featured"] as List<Product> ?? new List<Product>();
+    List<Product> latest = ViewData["Latest"] as List<Product> ?? new List<Product>();
+    List<Product> deals = ViewData["Deals"] as List<Product> ?? new List<Product>();
+    List<Product> bestSellers = ViewData["BestSellers"] as List<Product> ?? new List<Product>();
+    List<Category> categories = ViewData["Categories"] as List<Category> ?? new List<Category>();
+    string[] icons = new string[] { "E", "H", "P", "O", "K", "W" };
+}
+@if (banners.Count > 0)
+{
+    string[] tags = new string[] { "FACTORY-DIRECT WHOLESALE", "LIMITED-TIME OFFER", "PARTNER WITH US" };
+    <div class="slider" id="heroSlider">
+        @for (int bi = 0; bi < banners.Count; bi++)
+        {
+            Banner b = banners[bi];
+            <div class="slide">
+                <img src="@b.ImageUrl" alt="@b.Title" />
+                <div class="slide-caption">
+                    <span class="slide-tag">@(bi < tags.Length ? tags[bi] : "WHOLESALE")</span>
+                    <h2>@b.Title</h2>
+                    @if (!string.IsNullOrEmpty(b.Subtitle)) { <p>@b.Subtitle</p> }
+                    @if (!string.IsNullOrEmpty(b.ButtonText))
+                    {
+                        <a class="btn primary slide-cta" href="@(string.IsNullOrEmpty(b.ButtonUrl) ? "/" : b.ButtonUrl)">@b.ButtonText <span aria-hidden="true">&rarr;</span></a>
+                    }
+                </div>
+            </div>
+        }
+        <button type="button" class="slider-arrow slider-prev" aria-label="Previous">&#8249;</button>
+        <button type="button" class="slider-arrow slider-next" aria-label="Next">&#8250;</button>
+        <div class="slider-dots">
+            @for (int i = 0; i < banners.Count; i++)
+            {
+                <span class="dot @(i == 0 ? "active" : "")"></span>
+            }
+        </div>
+    </div>
+}
+else
+{
+    <div class="hero">
+        <h1>Wholesale Products From China</h1>
+        <p>Factory direct prices, worldwide shipping, secure payment via Western Union.</p>
+    </div>
+}
+
+<div class="trust-bar">
+    <div class="trust-item"><div class="trust-icon">$</div><div><strong>Factory Direct Prices</strong><span>No middlemen, better margins</span></div></div>
+    <div class="trust-item"><div class="trust-icon">MOQ</div><div><strong>Low MOQ &amp; Tier Pricing</strong><span>Scale up, pay less per unit</span></div></div>
+    <div class="trust-item"><div class="trust-icon">WU</div><div><strong>Western Union</strong><span>Trusted global money transfer</span></div></div>
+    <div class="trust-item"><div class="trust-icon">&#9992;</div><div><strong>Worldwide Shipping</strong><span>Dispatch to 100+ countries</span></div></div>
+    <div class="trust-item"><div class="trust-icon">&#10003;</div><div><strong>Quality Inspected</strong><span>Every unit checked before dispatch</span></div></div>
+    <div class="trust-item"><div class="trust-icon">%</div><div><strong>Referral Commission</strong><span>Get paid for every order you refer</span></div></div>
+</div>
+
+@if (categories.Count > 0)
+{
+    <div class="section-head"><h2>Shop by Category</h2><a href="@Url.Action("List", "Product")">View all &rarr;</a></div>
+    <div class="category-tiles">
+        @for (int i = 0; i < categories.Count; i++)
+        {
+            <a class="category-tile" href="@Url.RouteUrl("CategoryList", new { slug = categories[i].Slug })">
+                <div class="tile-icon">@icons[i % icons.Length]</div>
+                <strong>@categories[i].Name</strong>
+                <span>Explore products</span>
+            </a>
+        }
+    </div>
+}
+
+@if (deals.Count > 0)
+{
+    <div class="section-head"><h2>Hot Deals <span class="badge-sale" style="border-radius:4px;padding:2px 8px;font-size:12px;">SALE</span></h2><a href="@Url.Action("Deals", "Product")">All deals &rarr;</a></div>
+    <div class="product-grid">
+        @foreach (Product product in deals)
+        {
+            @Html.Partial("_ProductCard", product)
+        }
+    </div>
+}
+
+@if (featured.Count > 0)
+{
+    <div class="section-head"><h2>Featured Products</h2><a href="@Url.Action("List", "Product")">View all &rarr;</a></div>
+    <div class="product-grid">
+        @foreach (Product product in featured)
+        {
+            @Html.Partial("_ProductCard", product)
+        }
+    </div>
+}
+
+@if (bestSellers.Count > 0)
+{
+    <div class="section-head"><h2>Best Sellers</h2><a href="@Url.Action("List", "Product", new { sort = "best_selling" })">View all &rarr;</a></div>
+    <div class="product-grid">
+        @foreach (Product product in bestSellers)
+        {
+            @Html.Partial("_ProductCard", product)
+        }
+    </div>
+}
+
+@if (latest.Count > 0)
+{
+    <div class="section-head"><h2>New Arrivals</h2><a href="@Url.Action("List", "Product", new { sort = "newest" })">View all &rarr;</a></div>
+    <div class="product-grid">
+        @foreach (Product product in latest)
+        {
+            @Html.Partial("_ProductCard", product)
+        }
+    </div>
+}

@@ -1,0 +1,104 @@
+﻿@using System
+@using System.Collections.Generic
+@using TradeMall.Model
+@{
+    List<CartItem> items = ViewData["CartItems"] as List<CartItem> ?? new List<CartItem>();
+    decimal total = Convert.ToDecimal(ViewData["TotalAmount"]);
+    string couponCode = Session["TradeMall_Coupon"] as string;
+    Coupon applied = null;
+    if (!string.IsNullOrEmpty(couponCode))
+    {
+        try { applied = new TradeMall.BLL.CouponBLL().Validate(couponCode, total); }
+        catch { applied = null; }
+    }
+    decimal discount = applied == null ? 0 : applied.CalculateDiscount(total);
+    string currencyNote = CurrencyHelper.CurrentCode != "USD"
+        ? "<p class=\"muted\" style=\"margin-top:12px;\">Prices shown in " + CurrencyHelper.CurrentCode
+          + " (" + CurrencyHelper.CurrencyNote + "). All orders are settled in USD via Western Union.</p>"
+        : "";
+}
+<h1>Shopping Cart</h1>
+
+@if (items.Count == 0)
+{
+    <p>Your cart is empty. <a href="@Url.Action("List", "Product")">Browse products</a>.</p>
+}
+else
+{
+    <table class="cart-table">
+        <thead>
+            <tr><th>Product</th><th>Unit Price</th><th>Quantity</th><th>Subtotal</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (CartItem item in items)
+            {
+                <tr>
+                    <td>
+                        <div style="display:flex;align-items:center;gap:12px;">
+                            <img src="@item.MainImage" alt="@item.ProductName" style="width:64px;height:64px;object-fit:contain;border:1px solid #e6ebf1;border-radius:4px;" />
+                            <a href="@Url.RouteUrl("ProductDetail", new { slug = item.Slug })">@item.ProductName</a>
+                        </div>
+                    </td>
+                    <td>@CurrencyHelper.Format(item.UnitPrice)</td>
+                    <td>
+                        <form action="@Url.Action("Update", "Cart")" method="post" class="qty-form">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="productId" value="@item.ProductId" />
+                            <input type="number" name="quantity" value="@item.Quantity" min="1" />
+                            <input type="submit" value="Update" />
+                        </form>
+                    </td>
+                    <td>@CurrencyHelper.Format(item.Subtotal)</td>
+                    <td>
+                        @using (Html.BeginForm("Remove", "Cart", FormMethod.Post, new { style = "display:inline;" }))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="productId" value="@item.ProductId" />
+                            <input type="submit" class="btn btn-sm" value="Remove" />
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+        <tfoot>
+            <tr><td colspan="3"><strong>Subtotal</strong></td><td colspan="2"><strong>@CurrencyHelper.Format(total)</strong></td></tr>
+            @if (applied != null)
+            {
+                <tr><td colspan="3">Coupon <strong>@applied.Code</strong> (@applied.DisplayValue)</td><td colspan="2">-@CurrencyHelper.Format(discount)</td></tr>
+            }
+        </tfoot>
+    </table>
+
+    <div class="cart-coupon">
+        @if (applied != null)
+        {
+            <p>Coupon applied: <strong>@applied.Code</strong>
+                @using (Html.BeginForm("RemoveCoupon", "Cart", FormMethod.Post, new { style = "display:inline;" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <input type="submit" class="btn btn-sm" value="(remove)" />
+                }
+            </p>
+        }
+        else
+        {
+            using (Html.BeginForm("ApplyCoupon", "Cart", FormMethod.Post, new { @class = "coupon-form" }))
+            {
+                @Html.AntiForgeryToken()
+                <input type="text" name="code" placeholder="Enter coupon code (try WELCOME10)" />
+                <input type="submit" class="btn" value="Apply Coupon" />
+            }
+        }
+    </div>
+
+    @Html.Raw(currencyNote)
+    <p style="margin-top:16px;">
+        <a class="btn primary" href="@Url.Action("Checkout", "Order")">Proceed to Checkout</a>
+        <a class="btn" href="@Url.Action("List", "Product")">Continue Shopping</a>
+        @using (Html.BeginForm("Clear", "Cart", FormMethod.Post, new { style = "display:inline;", onsubmit = "return confirm('Clear all items from your cart?');" }))
+        {
+            @Html.AntiForgeryToken()
+            <input type="submit" class="btn" value="Clear Cart" />
+        }
+    </p>
+}

@@ -1,0 +1,74 @@
+﻿@using System.Collections.Generic
+@using TradeMall.Web.Helpers
+@{
+    Layout = null;
+    List<UploadedImage> images = ViewData["Images"] as List<UploadedImage> ?? new List<UploadedImage>();
+    List<UploadedImage> builtIn = ViewData["BuiltInImages"] as List<UploadedImage> ?? new List<UploadedImage>();
+    int total = ViewData["TotalCount"] is int ? (int)ViewData["TotalCount"] : 0;
+    int page = ViewData["PageIndex"] is int ? (int)ViewData["PageIndex"] : 1;
+    int pageSize = ViewData["PageSize"] is int ? (int)ViewData["PageSize"] : 36;
+    int pages = (int)Math.Ceiling((double)total / pageSize);
+    if (pages < 1) { pages = 1; }
+    string cat = ViewData["Category"] as string ?? "all";
+    string[] cats = new string[] { "all", "products", "banners", "editor", "general" };
+    string[] catNames = new string[] { "全部", "商品图", "轮播图", "富文本", "通用" };
+
+    Func<string, string> tabClass = delegate(string c) { return c == cat ? "active" : ""; };
+    Func<int, string> pageUrl = delegate(int p) { return "/Admin/MediaPicker?category=" + cat + "&page=" + p; };
+}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8" />
+    <title>选择图片素材</title>
+    <link href="@Url.Content("~/Content/Admin.css?v=20261223f")" rel="stylesheet" type="text/css" />
+    <script src="@Url.Content("~/Scripts/admin-upload.js?v=20261223f")" type="text/javascript"></script>
+</head>
+<body style="background:#fff;">
+    <div class="media-toolbar" style="padding:10px 14px 0;margin:0;">
+        <div class="media-tabs">
+            @for (int i = 0; i < cats.Length; i++)
+            {
+                <a class="@tabClass(cats[i])" href="/Admin/MediaPicker?category=@cats[i]">@catNames[i]</a>
+            }
+        </div>
+        <span class="muted" style="margin-left:auto;">点击图片即可选择（共 @total 张上传图片）</span>
+    </div>
+    <div class="media-picker-grid">
+        @foreach (UploadedImage img in images)
+        {
+            <div class="media-tile" onclick="parent.TradeMall.AdminUpload.select('@img.Url')" title="点击选择 @img.FileName">
+                <img src="@img.ThumbUrl" alt="@img.FileName" />
+                <div class="media-meta"><span class="media-name">@img.FileName</span><span>上传</span></div>
+            </div>
+        }
+        @foreach (UploadedImage img in builtIn)
+        {
+            <div class="media-tile" onclick="parent.TradeMall.AdminUpload.select('@img.Url')" title="点击选择 @img.FileName">
+                <img src="@img.ThumbUrl" alt="@img.FileName" />
+                <div class="media-meta"><span class="media-name">@img.FileName</span><span>内置</span></div>
+            </div>
+        }
+    </div>
+    @if (images.Count == 0 && builtIn.Count == 0)
+    {
+        <p class="muted" style="padding:16px;">该分类暂无图片，请在后台“图片素材库”中上传。</p>
+    }
+    @if (pages > 1)
+    {
+        <div class="pager" style="padding:0 14px 16px;">
+            @for (int p = 1; p <= pages; p++)
+            {
+                if (p == page)
+                {
+                    <span class="current">@p</span>
+                }
+                else
+                {
+                    <a href="@pageUrl(p)">@p</a>
+                }
+            }
+        </div>
+    }
+</body>
+</html>

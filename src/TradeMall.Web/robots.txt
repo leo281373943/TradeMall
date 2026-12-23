@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Disallow: /Admin
+Disallow: /Cart
+Disallow: /Order/Checkout
+Disallow: /Order/Track
+Disallow: /Order/Payment
+Disallow: /Order/Success
+Disallow: /order/pay/
+
+Sitemap: http://localhost:8080/sitemap.xml

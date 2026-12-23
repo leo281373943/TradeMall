@@ -1,0 +1,29 @@
+﻿@{
+    string returnUrl = ViewData["ReturnUrl"] as string;
+}
+<div class="auth-wrap">
+    <div class="auth-card">
+        <h1>Sign In</h1>
+        <p class="muted">Access your order history, profile and distributor benefits.</p>
+        @if (ViewData["Error"] != null)
+        {
+            <p class="error">@ViewData["Error"]</p>
+        }
+        @using (Html.BeginForm("Login", "Customer", FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="returnUrl" value="@returnUrl" />
+            <p>
+                <label for="email">Email</label><br />
+                <input type="text" id="email" name="email" class="input-full" />
+            </p>
+            <p>
+                <label for="password">Password</label><br />
+                <input type="password" id="password" name="password" class="input-full" />
+            </p>
+            <p><input type="submit" class="btn primary btn-block" value="Sign In" /></p>
+        }
+        <p class="auth-footer">New customer? <a href="@Url.Action("Register", "Customer")">Create an account</a></p>
+        <p class="auth-footer">Distributor? <a href="@Url.Action("Login", "Distributor")">Distributor Center</a></p>
+    </div>
+</div>

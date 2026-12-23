@@ -1,0 +1,35 @@
+﻿@using System.Collections.Generic
+@using TradeMall.Web.Helpers
+@{
+    Dictionary<string, decimal> rates = ViewData["Rates"] as Dictionary<string, decimal> ?? new Dictionary<string, decimal>();
+    Dictionary<string, string> names = new Dictionary<string, string>();
+    names["USD"] = "美元";
+    names["EUR"] = "欧元";
+    names["GBP"] = "英镑";
+    names["CNY"] = "人民币";
+}
+<h1>显示币种与汇率</h1>
+<p class="muted">设置参考汇率（1 美元 = X 币种）。汇率仅用于前台价格换算展示，所有订单、佣金与西联汇款均统一以美元结算。</p>
+
+<form action="@Url.Action("Currencies", "Admin")" method="post">
+    @Html.AntiForgeryToken()
+    <table class="admin-table">
+        <thead><tr><th>币种</th><th>符号</th><th>汇率（1 美元 =）</th><th>示例（24.90 美元）</th></tr></thead>
+        <tbody>
+            <tr><td><strong>美元</strong>（基准）</td><td>$</td><td>1.00（固定）</td><td>$24.90</td></tr>
+            @foreach (string code in CurrencyHelper.Codes)
+            {
+                if (code == "USD") { continue; }
+                decimal rate = rates.ContainsKey(code) ? rates[code] : 1m;
+                string name = names.ContainsKey(code) ? names[code] : code;
+                <tr>
+                    <td><strong>@name</strong>（@code）</td>
+                    <td>@CurrencyHelper.Symbol(code)</td>
+                    <td><input type="text" name="rate_@code" value="@rate.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" style="width:100px;" /></td>
+                    <td>@CurrencyHelper.Symbol(code)@((24.90m * rate).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <p style="margin-top:14px;"><input type="submit" class="btn primary" value="保存汇率" /></p>
+</form>

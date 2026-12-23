@@ -1,0 +1,182 @@
+﻿@using System
+@using System.Collections.Generic
+@using TradeMall.Common
+@using TradeMall.Model
+@{
+    List<Order> orders = ViewData["Orders"] as List<Order> ?? new List<Order>();
+    int totalOrders = Convert.ToInt32(ViewData["TotalOrders"]);
+    decimal totalSales = Convert.ToDecimal(ViewData["TotalSales"]);
+    int pendingOrders = Convert.ToInt32(ViewData["PendingOrders"]);
+    int pendingPayments = Convert.ToInt32(ViewData["PendingPayments"]);
+    int pendingDistributors = Convert.ToInt32(ViewData["PendingDistributors"]);
+    int totalDistributors = Convert.ToInt32(ViewData["TotalDistributors"]);
+    int pendingWithdrawals = Convert.ToInt32(ViewData["PendingWithdrawals"]);
+    decimal availableCommission = Convert.ToDecimal(ViewData["AvailableCommission"]);
+    decimal settledCommission = Convert.ToDecimal(ViewData["SettledCommission"]);
+    int commissionCount = Convert.ToInt32(ViewData["CommissionCount"]);
+    int pendingReviews = Convert.ToInt32(ViewData["PendingReviews"]);
+    int newInquiries = Convert.ToInt32(ViewData["NewInquiries"]);
+    int productCount = Convert.ToInt32(ViewData["ProductCount"]);
+    Admin admin = Session["TradeMall_Admin"] as Admin;
+    string perms = admin == null ? "" : admin.Permissions;
+}
+<div class="admin-page-head">
+    <h1>数据看板</h1>
+</div>
+
+<div class="stats">
+    <div class="stat"><span>总销售额</span><strong>@totalSales.ToString("0.00") 美元</strong></div>
+    <div class="stat"><span>总订单数</span><strong>@totalOrders</strong></div>
+    @if (AdminPermissions.Has(perms, "products"))
+    {
+        <div class="stat"><span>商品总数</span><strong>@productCount</strong></div>
+    }
+    @if (AdminPermissions.Has(perms, "payments"))
+    {
+        <div class="stat stat-warn"><span>待核验汇款</span><strong>@pendingPayments</strong></div>
+    }
+    @if (AdminPermissions.Has(perms, "distributors"))
+    {
+        <div class="stat"><span>分销商总数</span><strong>@totalDistributors</strong></div>
+        <div class="stat stat-warn"><span>待审核申请</span><strong>@pendingDistributors</strong></div>
+    }
+    @if (AdminPermissions.Has(perms, "withdrawals"))
+    {
+        <div class="stat stat-warn"><span>待审核提现</span><strong>@pendingWithdrawals</strong></div>
+    }
+    @if (AdminPermissions.Has(perms, "commissions"))
+    {
+        <div class="stat"><span>应付佣金</span><strong>@availableCommission.ToString("0.00") 美元</strong></div>
+        <div class="stat"><span>已结算佣金</span><strong>@settledCommission.ToString("0.00") 美元</strong></div>
+    }
+    @if (AdminPermissions.Has(perms, "reviews"))
+    {
+        <div class="stat stat-warn"><span>待审核评价</span><strong>@pendingReviews</strong></div>
+    }
+    @if (AdminPermissions.Has(perms, "inquiries"))
+    {
+        <div class="stat stat-warn"><span>新询价留言</span><strong>@newInquiries</strong></div>
+    }
+    @if (AdminPermissions.Has(perms, "orders"))
+    {
+        <div class="stat"><span>待处理订单</span><strong>@pendingOrders</strong></div>
+    }
+</div>
+
+<div class="quick-links">
+    @if (AdminPermissions.Has(perms, "payments"))
+    {
+        <a class="quick-card" href="@Url.Action("Payments", "Admin")">
+            <strong>西联汇款核验</strong>
+            <span>审核客户提交的西联汇款单号</span>
+            @if (pendingPayments > 0)
+            {
+                <em class="count-badge">@pendingPayments</em>
+            }
+        </a>
+    }
+    @if (AdminPermissions.Has(perms, "products"))
+    {
+        <a class="quick-card" href="@Url.Action("Products", "Admin")">
+            <strong>商品与库存</strong>
+            <span>管理商品、促销价、起订量、多图与视频</span>
+        </a>
+    }
+    @if (AdminPermissions.Has(perms, "reviews"))
+    {
+        <a class="quick-card" href="@Url.Action("Reviews", "Admin")">
+            <strong>评价审核</strong>
+            <span>审核客户评价与评分</span>
+            @if (pendingReviews > 0)
+            {
+                <em class="count-badge">@pendingReviews</em>
+            }
+        </a>
+    }
+    @if (AdminPermissions.Has(perms, "coupons"))
+    {
+        <a class="quick-card" href="@Url.Action("Coupons", "Admin")">
+            <strong>优惠券管理</strong>
+            <span>配置折扣码与最低消费门槛</span>
+        </a>
+    }
+    @if (AdminPermissions.Has(perms, "banners"))
+    {
+        <a class="quick-card" href="@Url.Action("Banners", "Admin")">
+            <strong>首页轮播</strong>
+            <span>管理首页轮播广告</span>
+        </a>
+    }
+    @if (AdminPermissions.Has(perms, "inquiries"))
+    {
+        <a class="quick-card" href="@Url.Action("Inquiries", "Admin")">
+            <strong>客户询价</strong>
+            <span>处理批发询价与联系留言</span>
+            @if (newInquiries > 0)
+            {
+                <em class="count-badge">@newInquiries</em>
+            }
+        </a>
+    }
+    @if (AdminPermissions.Has(perms, "commissionrules"))
+    {
+        <a class="quick-card" href="@Url.Action("CommissionRules", "Admin")">
+            <strong>佣金规则</strong>
+            <span>配置比例、封顶与生效期</span>
+        </a>
+    }
+    @if (AdminPermissions.Has(perms, "withdrawals"))
+    {
+        <a class="quick-card" href="@Url.Action("Withdrawals", "Admin")">
+            <strong>提现审核</strong>
+            <span>审核佣金提现申请</span>
+            @if (pendingWithdrawals > 0)
+            {
+                <em class="count-badge">@pendingWithdrawals</em>
+            }
+        </a>
+    }
+    @if (AdminPermissions.Has(perms, "commissions"))
+    {
+        <a class="quick-card" href="@Url.Action("Commissions", "Admin")">
+            <strong>佣金记录</strong>
+            <span>@commissionCount 条记录</span>
+        </a>
+    }
+    @if (AdminPermissions.Has(perms, "orders"))
+    {
+        <a class="quick-card" href="@Url.Action("Orders", "Admin")">
+            <strong>订单管理</strong>
+            <span>查看与处理客户订单</span>
+        </a>
+    }
+</div>
+
+@if (AdminPermissions.Has(perms, "orders"))
+{
+    <h2>最新订单</h2>
+}
+@if (AdminPermissions.Has(perms, "orders") && orders.Count == 0)
+{
+    <p class="muted">暂无订单。</p>
+}
+@if (AdminPermissions.Has(perms, "orders") && orders.Count > 0)
+{
+    <table class="admin-table">
+        <thead><tr><th>订单号</th><th>客户</th><th>国家</th><th>金额</th><th>状态</th><th>下单时间</th><th>操作</th></tr></thead>
+        <tbody>
+            @foreach (Order order in orders)
+            {
+                <tr>
+                    <td>@order.OrderNo</td>
+                    <td>@order.CustomerName</td>
+                    <td>@order.Country</td>
+                    <td>@order.TotalAmount.ToString("0.00") 美元</td>
+                    <td><span class="badge status-@order.Status">@order.StatusText</span></td>
+                    <td>@order.CreatedOn.ToString("yyyy-MM-dd HH:mm")</td>
+                    <td><a href="@Url.RouteUrl("OrderPayment", new { orderNo = order.OrderNo })">查看</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

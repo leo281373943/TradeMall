@@ -1,0 +1,57 @@
+﻿@using System
+@using System.Collections.Generic
+@using TradeMall.Model
+@{
+    List<Distributor> list = ViewData["Distributors"] as List<Distributor> ?? new List<Distributor>();
+    int total = Convert.ToInt32(ViewData["TotalCount"]);
+    int page = Convert.ToInt32(ViewData["PageIndex"]);
+    int filter = Convert.ToInt32(ViewData["StatusFilter"]);
+    int pages = (int)Math.Ceiling((double)total / 20);
+}
+<h1>分销商管理</h1>
+<p>共 @total 位分销商 &middot;
+    <a href="@Url.Action("Distributors", new { status = -1 })">全部</a> |
+    <a href="@Url.Action("Distributors", new { status = 0 })">待审核</a> |
+    <a href="@Url.Action("Distributors", new { status = 1 })">正常</a> |
+    <a href="@Url.Action("Distributors", new { status = 2 })">已冻结</a>
+</p>
+
+<table class="admin-table">
+    <thead><tr><th>推广码</th><th>客户</th><th>等级</th><th>状态</th><th>销售额</th><th>订单</th><th>佣金</th><th>操作</th></tr></thead>
+    <tbody>
+        @foreach (Distributor d in list)
+        {
+            <tr>
+                <td><strong>@d.Code</strong></td>
+                <td>@(d.Customer == null ? "" : d.Customer.Name)<br /><span class="muted">@(d.Customer == null ? "" : d.Customer.Email)</span></td>
+                <td>@d.LevelName</td>
+                <td>@d.StatusText</td>
+                <td>@d.TotalSales.ToString("0.00") 美元</td>
+                <td>@d.TotalOrders</td>
+                <td>@d.TotalCommission.ToString("0.00") 美元</td>
+                <td>
+                    @if (d.Status == (int)DistributorStatus.Applied)
+                    {
+                        using (Html.BeginForm("ApproveDistributor", "Admin", FormMethod.Post)) { @Html.AntiForgeryToken() <input type="hidden" name="id" value="@d.Id" /><input type="submit" value="通过" /> }
+                        using (Html.BeginForm("RejectDistributor", "Admin", FormMethod.Post)) { @Html.AntiForgeryToken() <input type="hidden" name="id" value="@d.Id" /><input type="text" name="note" placeholder="拒绝原因" /><input type="submit" value="拒绝" /> }
+                    }
+                    else if (d.Status == (int)DistributorStatus.Approved)
+                    {
+                        using (Html.BeginForm("ToggleDistributor", "Admin", FormMethod.Post)) { @Html.AntiForgeryToken() <input type="hidden" name="id" value="@d.Id" /><input type="hidden" name="status" value="2" /><input type="submit" value="冻结" /> }
+                    }
+                    else if (d.Status == (int)DistributorStatus.Frozen)
+                    {
+                        using (Html.BeginForm("ToggleDistributor", "Admin", FormMethod.Post)) { @Html.AntiForgeryToken() <input type="hidden" name="id" value="@d.Id" /><input type="hidden" name="status" value="1" /><input type="submit" value="恢复" /> }
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<div class="pager">
+    @for (int i = 1; i <= pages; i++)
+    {
+        <a href="?page=@i&status=@filter">@i</a>
+    }
+</div>

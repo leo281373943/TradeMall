@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProductVersion>8.0.30703</ProductVersion>
+    <SchemaVersion>2.0</SchemaVersion>
+    <ProjectGuid>{A1000000-0000-0000-0000-000000000003}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <AppDesignerFolder>Properties</AppDesignerFolder>
+    <RootNamespace>TradeMall.DAL</RootNamespace>
+    <AssemblyName>TradeMall.DAL</AssemblyName>
+    <TargetFrameworkVersion>v3.5</TargetFrameworkVersion>
+    <FileAlignment>512</FileAlignment>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Data" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\TradeMall.Common\TradeMall.Common.csproj">
+      <Project>{A1000000-0000-0000-0000-000000000002}</Project>
+      <Name>TradeMall.Common</Name>
+    </ProjectReference>
+    <ProjectReference Include="..\TradeMall.Model\TradeMall.Model.csproj">
+      <Project>{A1000000-0000-0000-0000-000000000001}</Project>
+      <Name>TradeMall.Model</Name>
+    </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="AdminAuditDAL.cs" />
+    <Compile Include="AdminDAL.cs" />
+    <Compile Include="AdminRoleDAL.cs" />
+    <Compile Include="CategoryDAL.cs" />
+    <Compile Include="CommissionDAL.cs" />
+    <Compile Include="CommissionRuleDAL.cs" />
+    <Compile Include="CustomerDAL.cs" />
+    <Compile Include="DistributorDAL.cs" />
+    <Compile Include="IndependentSiteDAL.cs" />
+    <Compile Include="MemberDAL.cs" />
+    <Compile Include="OrderDAL.cs" />
+    <Compile Include="PaymentDAL.cs" />
+    <Compile Include="ProductDAL.cs" />
+    <Compile Include="ReferralDAL.cs" />
+    <Compile Include="SettingDAL.cs" />
+    <Compile Include="WithdrawalDAL.cs" />
+    <Compile Include="Properties\AssemblyInfo.cs" />
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>

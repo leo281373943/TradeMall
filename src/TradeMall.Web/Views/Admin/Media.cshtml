@@ -1,0 +1,131 @@
+﻿@using System.Collections.Generic
+@using TradeMall.Web.Helpers
+@{
+    List<UploadedImage> images = ViewData["Images"] as List<UploadedImage> ?? new List<UploadedImage>();
+    List<UploadedImage> builtIn = ViewData["BuiltInImages"] as List<UploadedImage> ?? new List<UploadedImage>();
+    int total = ViewData["TotalCount"] is int ? (int)ViewData["TotalCount"] : 0;
+    int page = ViewData["PageIndex"] is int ? (int)ViewData["PageIndex"] : 1;
+    int pageSize = ViewData["PageSize"] is int ? (int)ViewData["PageSize"] : 36;
+    int pages = (int)Math.Ceiling((double)total / pageSize);
+    if (pages < 1) { pages = 1; }
+    string cat = ViewData["Category"] as string ?? "all";
+    string[] cats = new string[] { "all", "products", "banners", "editor", "general" };
+    string[] catNames = new string[] { "全部", "商品图", "轮播图", "富文本", "通用" };
+
+    Func<string, string> tabClass = delegate(string c) { return c == cat ? "active" : ""; };
+    Func<int, string> pageUrl = delegate(int p) { return "/Admin/Media?category=" + cat + "&page=" + p; };
+}
+@Html.AntiForgeryToken()
+<div class="admin-page-head"><h1>图片素材库</h1><a class="btn" href="@Url.Action("EditProduct", "Admin")">编辑商品</a></div>
+<p class="muted">统一上传、管理商品图 / 轮播图 / 富文本插图。支持 JPG、PNG、GIF，单张不超过 5MB；系统自动校验真实图片内容并生成缩略图。</p>
+
+<div class="media-toolbar">
+    <span>上传分类：</span>
+    <select id="mediaUploadCat">
+        <option value="products">商品图</option>
+        <option value="banners">轮播图</option>
+        <option value="editor">富文本插图</option>
+        <option value="general">通用</option>
+    </select>
+    <button type="button" class="btn primary" id="mediaUploadBtn">选择图片上传</button>
+</div>
+<div class="media-drop" id="mediaDrop">也可将图片拖拽到此处上传（支持多选）</div>
+<input type="file" id="mediaFileInput" multiple accept=".jpg,.jpeg,.png,.gif,image/jpeg,image/png,image/gif" style="display:none;" />
+
+<h2>已上传图片（共 @total 张）</h2>
+<div class="media-tabs">
+    @for (int i = 0; i < cats.Length; i++)
+    {
+        <a class="@tabClass(cats[i])" href="/Admin/Media?category=@cats[i]">@catNames[i]</a>
+    }
+</div>
+<div class="media-grid" id="mediaGrid">
+    @foreach (UploadedImage img in images)
+    {
+        <div class="media-tile" data-url="@img.Url">
+            <img src="@img.ThumbUrl" alt="@img.FileName" />
+            <div class="media-meta"><span class="media-name" title="@img.FileName">@img.FileName</span><span>@ImageUploadHelper.FormatSize(img.Size)</span></div>
+            <div class="media-ops">
+                <button type="button" class="au-mini-btn" onclick="copyMediaUrl('@img.Url')">复制地址</button>
+                <button type="button" class="au-mini-btn au-del" onclick="deleteMedia('@img.Url', this)">删除</button>
+            </div>
+        </div>
+    }
+</div>
+@if (images.Count == 0)
+{
+    <p class="muted">暂无已上传图片，可通过上方按钮上传。</p>
+}
+@if (pages > 1)
+{
+    <div class="pager">
+        @for (int p = 1; p <= pages; p++)
+        {
+            if (p == page)
+            {
+                <span class="current">@p</span>
+            }
+            else
+            {
+                <a href="@pageUrl(p)">@p</a>
+            }
+        }
+    </div>
+}
+
+<h2>内置演示素材（只读）</h2>
+<div class="media-grid">
+    @foreach (UploadedImage img in builtIn)
+    {
+        <div class="media-tile">
+            <img src="@img.ThumbUrl" alt="@img.FileName" />
+            <div class="media-meta"><span class="media-name" title="@img.FileName">@img.FileName</span><span>内置</span></div>
+            <div class="media-ops"><button type="button" class="au-mini-btn" onclick="copyMediaUrl('@img.Url')">复制地址</button></div>
+        </div>
+    }
+</div>
+<script type="text/javascript">
+    (function () {
+        var up = window.TradeMall && window.TradeMall.AdminUpload;
+        if (!up) return;
+        var input = document.getElementById('mediaFileInput');
+        var drop = document.getElementById('mediaDrop');
+        var catSel = document.getElementById('mediaUploadCat');
+        function doUpload(files) {
+            up.upload(files, catSel.value, function () { window.location.reload(); });
+        }
+        document.getElementById('mediaUploadBtn').onclick = function () { input.click(); };
+        input.onchange = function () { if (input.files && input.files.length) doUpload(input.files); input.value = ''; };
+        drop.onclick = function () { input.click(); };
+        drop.ondragover = function (e) { e.preventDefault(); drop.className = 'media-drop dragover'; };
+        drop.ondragleave = function () { drop.className = 'media-drop'; };
+        drop.ondrop = function (e) {
+            e.preventDefault();
+            drop.className = 'media-drop';
+            if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) doUpload(e.dataTransfer.files);
+        };
+    })();
+    function copyMediaUrl(url) {
+        window.prompt('复制图片地址：', url);
+    }
+    function deleteMedia(url, btn) {
+        if (!confirm('确定删除该图片吗？删除后无法恢复。')) return;
+        var fd = new FormData();
+        var tokens = document.getElementsByName('__RequestVerificationToken');
+        if (tokens.length) fd.append('__RequestVerificationToken', tokens[0].value);
+        fd.append('url', url);
+        var xhr = new XMLHttpRequest();
+        xhr.open('POST', '/Admin/DeleteImage', true);
+        xhr.onreadystatechange = function () {
+            if (xhr.readyState !== 4) return;
+            try {
+                var data = JSON.parse(xhr.responseText);
+                if (data.ok) {
+                    var tile = btn.parentNode.parentNode;
+                    if (tile.parentNode) tile.parentNode.removeChild(tile);
+                } else { alert(data.message || '删除失败'); }
+            } catch (e) { alert('删除失败，请刷新重试'); }
+        };
+        xhr.send(fd);
+    }
+</script>

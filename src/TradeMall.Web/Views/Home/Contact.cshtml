@@ -1,0 +1,30 @@
+﻿@using TradeMall.Common
+@using TradeMall.DAL
+@{
+    SettingDAL settings = new SettingDAL();
+    string supportEmail = settings.GetValue("SupportEmail", "sales@trademall.example.com");
+    string whatsapp = settings.GetValue("WhatsApp", "");
+    string skype = settings.GetValue("Skype", "");
+}
+<h1>Contact Us</h1>
+<div class="info-card">
+    <p>Have a wholesale inquiry, custom logo request, or need help with an order? Send us a message and our sales team will reply within 24 hours.</p>
+    <p><strong>Email:</strong> <a href="mailto:@supportEmail">@supportEmail</a></p>
+    @if (!string.IsNullOrEmpty(whatsapp)) { <p><strong>WhatsApp:</strong> @whatsapp</p> }
+    @if (!string.IsNullOrEmpty(skype)) { <p><strong>Skype:</strong> @skype</p> }
+    <p><strong>Business hours:</strong> Monday - Friday, 09:00 - 18:00 (GMT+8)</p>
+</div>
+
+<div class="info-card">
+    <h2>Send an Inquiry</h2>
+    @using (Html.BeginForm("Contact", "Home", FormMethod.Post))
+    {
+        @Html.AntiForgeryToken()
+        <p><label>Your Name</label><br /><input type="text" name="name" required /></p>
+        <p><label>Email</label><br /><input type="text" name="email" required /></p>
+        <p><label>Country</label><br /><input type="text" name="country" /></p>
+        <p><label>Subject</label><br /><input type="text" name="subject" /></p>
+        <p><label>Message (product name, quantity, destination)</label><br /><textarea name="message" rows="5" cols="70" required></textarea></p>
+        <p><input type="submit" class="btn primary" value="Send Inquiry" /></p>
+    }
+</div>

@@ -1,0 +1,47 @@
+﻿@model TradeMall.Model.Product
+@using System
+@using TradeMall.BLL
+@{
+    ReviewSummary summary = new ProductReviewBLL().GetSummary(Model.Id);
+    string tags = Model.Tags ?? string.Empty;
+    bool isSale = Model.DiscountPercent > 0;
+    string badgeClass = isSale ? "badge-sale" : (tags.Contains("New") ? "badge-new" : (tags.Contains("Hot") ? "badge-hot" : ""));
+    string badgeText = isSale ? ("-" + Model.DiscountPercent + "%") : (tags.Contains("New") ? "NEW" : (tags.Contains("Hot") ? "HOT" : ""));
+    string stars = string.Empty;
+    if (summary.Count > 0)
+    {
+        int full = (int)Math.Round(summary.AverageRating);
+        for (int s = 0; s < 5; s++)
+        {
+            stars += s < full ? "★" : "☆";
+        }
+    }
+}
+<div class="product-card">
+    @if (!string.IsNullOrEmpty(badgeText))
+    {
+        <span class="prod-badge @badgeClass">@badgeText</span>
+    }
+    <a href="@Url.RouteUrl("ProductDetail", new { slug = Model.Slug })">
+        <img src="@Model.MainImage" alt="@Model.Name" data-lazy="1" />
+        <h3>@Model.Name</h3>
+    </a>
+    @if (summary.Count > 0)
+    {
+        <div><span class="rating-stars">@stars</span><span class="rating-count">(@summary.Count)</span></div>
+    }
+    <p class="model">@(string.IsNullOrEmpty(Model.ModelNumber) ? "SKU " + Model.Id : Model.ModelNumber) &middot; MOQ @Model.Moq</p>
+    <p class="price">
+        @if (isSale) { <span class="price-old">@CurrencyHelper.Format(Model.Price)</span> }
+        @CurrencyHelper.Format(Model.EffectivePrice)
+    </p>
+    <div class="card-actions">
+        <a class="btn" href="@Url.RouteUrl("ProductDetail", new { slug = Model.Slug })">View Details</a>
+        @using (Html.BeginForm("Add", "Compare", FormMethod.Post, new { style = "display:inline;" }))
+        {
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="productId" value="@Model.Id" />
+            <input type="submit" class="btn btn-sm compare-btn" value="Compare" />
+        }
+    </div>
+</div>

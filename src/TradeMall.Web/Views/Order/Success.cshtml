@@ -1,0 +1,40 @@
+﻿@using System.Collections.Generic
+@using TradeMall.Model
+@{
+    Order order = ViewData["Order"] as Order;
+    List<PaymentRecord> payments = ViewData["Payments"] as List<PaymentRecord> ?? new List<PaymentRecord>();
+    string usdNote = CurrencyHelper.CurrentCode != "USD" ? " (USD $" + order.TotalAmount.ToString("0.00") + ")" : "";
+}
+<h1>Thank you for your order!</h1>
+<p>Your order number is <strong>@order.OrderNo</strong>. Please keep it for tracking.</p>
+
+@Html.Partial("_OrderTimeline", order)
+
+<table class="cart-table">
+    <tr><th>Customer</th><td>@order.CustomerName</td></tr>
+    <tr><th>Email</th><td>@order.Email</td></tr>
+    <tr><th>Country</th><td>@order.Country</td></tr>
+    <tr><th>Total</th><td>@CurrencyHelper.Format(order.TotalAmount)@usdNote</td></tr>
+    <tr><th>Payment</th><td>Western Union</td></tr>
+    <tr><th>Status</th><td>@order.StatusText</td></tr>
+    @if (order.ReferrerDistributorId.HasValue)
+    {
+        <tr><th>Referring Distributor</th><td>@order.ReferrerDistributorId.Value</td></tr>
+    }
+</table>
+
+@if (payments.Count > 0)
+{
+    <p>We have received your MTCN <strong>@payments[0].Mtcn</strong> and will verify the transfer shortly.</p>
+}
+else
+{
+    <p>
+        <a class="btn primary" href="@Url.RouteUrl("OrderPayment", new { orderNo = order.OrderNo, token = ViewData["OrderToken"] })">
+            Continue to Western Union Payment
+        </a>
+    </p>
+}
+
+<p><a href="@Url.Action("Track", "Order")">Track this order</a> &middot;
+   <a href="@Url.Action("Index", "Home")">Continue shopping</a></p>

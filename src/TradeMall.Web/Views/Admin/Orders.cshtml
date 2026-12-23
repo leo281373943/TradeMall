@@ -1,0 +1,71 @@
+﻿@using System
+@using System.Collections.Generic
+@using TradeMall.Model
+@{
+    List<Order> orders = ViewData["Orders"] as List<Order> ?? new List<Order>();
+    int totalCount = Convert.ToInt32(ViewData["TotalCount"]);
+    int pageIndex = Convert.ToInt32(ViewData["PageIndex"]);
+    int pageCount = (int)Math.Ceiling((double)totalCount / 20);
+}
+<h1>订单管理</h1>
+<p>共 @totalCount 笔订单</p>
+
+<table class="admin-table">
+    <thead><tr><th>订单号</th><th>客户</th><th>邮箱</th><th>金额</th><th>汇款单号</th><th>状态</th><th>操作</th></tr></thead>
+    <tbody>
+        @foreach (Order order in orders)
+        {
+            <tr>
+                <td>@order.OrderNo</td>
+                <td>@order.CustomerName</td>
+                <td>@order.Email</td>
+                <td>@order.TotalAmount.ToString("0.00") 美元</td>
+                <td>@order.Mtcn</td>
+                <td>@order.StatusText</td>
+                <td>
+                    @if (order.Status == (int)OrderStatus.PaymentVerified)
+                    {
+                        using (Html.BeginForm("Ship", "Admin", FormMethod.Post))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="orderId" value="@order.Id" />
+                            <input type="submit" class="btn btn-sm" value="标记发货" />
+                        }
+                    }
+                    @if (order.Status == (int)OrderStatus.Shipped)
+                    {
+                        using (Html.BeginForm("Complete", "Admin", FormMethod.Post))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="orderId" value="@order.Id" />
+                            <input type="submit" class="btn btn-sm" value="确认完成" />
+                        }
+                    }
+                    @if (order.Status != (int)OrderStatus.Completed && order.Status != (int)OrderStatus.Cancelled)
+                    {
+                        using (Html.BeginForm("CancelOrder", "Admin", FormMethod.Post, new { style = "display:inline;", onsubmit = "return confirm('确定取消该订单？相关佣金将作废、积分将扣回。');" }))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="orderId" value="@order.Id" />
+                            <input type="submit" class="btn btn-sm" value="取消订单" />
+                        }
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<div class="pager">
+    @for (int i = 1; i <= pageCount; i++)
+    {
+        if (i == pageIndex)
+        {
+            <strong class="current">@i</strong>
+        }
+        else
+        {
+            <a href="?page=@i">@i</a>
+        }
+    }
+</div>

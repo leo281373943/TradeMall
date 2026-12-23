@@ -1,0 +1,16 @@
+﻿@using System.Collections.Generic
+@using TradeMall.Model
+@{
+    List<NewsletterSubscriber> subs = ViewData["Subscribers"] as List<NewsletterSubscriber> ?? new List<NewsletterSubscriber>();
+}
+<div class="admin-page-head"><h1>邮件订阅</h1></div>
+<p class="muted">共 @subs.Count 位订阅用户</p>
+<table class="admin-table">
+    <thead><tr><th>邮箱</th><th>订阅时间</th></tr></thead>
+    <tbody>
+        @foreach (NewsletterSubscriber s in subs)
+        {
+            <tr><td>@s.Email</td><td>@s.CreatedOn.ToString("yyyy-MM-dd HH:mm")</td></tr>
+        }
+    </tbody>
+</table>

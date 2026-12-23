@@ -1,0 +1,98 @@
+﻿@using System
+@using System.Collections.Generic
+@using TradeMall.Model
+@{
+    List<Product> products = ViewData["Products"] as List<Product> ?? new List<Product>();
+    int totalCount = Convert.ToInt32(ViewData["TotalCount"]);
+    int pageIndex = Convert.ToInt32(ViewData["PageIndex"]);
+    int pageSize = Convert.ToInt32(ViewData["PageSize"]);
+    int pageCount = (int)Math.Ceiling((double)totalCount / pageSize);
+    Category category = ViewData["Category"] as Category;
+    string sort = ViewData["Sort"] as string ?? "";
+    bool dealsOnly = Convert.ToBoolean(ViewData["DealsOnly"]);
+    decimal? minPrice = ViewData["MinPrice"] as decimal?;
+    decimal? maxPrice = ViewData["MaxPrice"] as decimal?;
+    int? maxMoq = ViewData["MaxMoq"] as int?;
+    string baseUrl = category == null ? Url.Action("List", "Product") : Url.RouteUrl("CategoryList", new { slug = category.Slug });
+
+    string minStr = minPrice.HasValue ? minPrice.Value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : "";
+    string maxStr = maxPrice.HasValue ? maxPrice.Value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : "";
+    string moqStr = maxMoq.HasValue ? maxMoq.Value.ToString() : "";
+    string query = "";
+    if (!string.IsNullOrEmpty(sort)) { query += "&sort=" + Server.UrlEncode(sort); }
+    if (dealsOnly) { query += "&deals=true"; }
+    if (minPrice.HasValue) { query += "&minPrice=" + Server.UrlEncode(minStr); }
+    if (maxPrice.HasValue) { query += "&maxPrice=" + Server.UrlEncode(maxStr); }
+    if (maxMoq.HasValue) { query += "&maxMoq=" + Server.UrlEncode(moqStr); }
+}
+<h1>@(dealsOnly ? "Special Deals" : (category == null ? "All Products" : category.Name))</h1>
+<p class="muted">@totalCount product(s) found</p>
+
+<div class="filter-bar">
+    <form action="@baseUrl" method="get">
+        <label>Sort by:
+            <select name="sort" onchange="this.form.submit()">
+                <option value="" @(sort == "" ? "selected" : "")>Featured</option>
+                <option value="newest" @(sort == "newest" ? "selected" : "")>Newest</option>
+                <option value="best_selling" @(sort == "best_selling" ? "selected" : "")>Best Selling</option>
+                <option value="price_asc" @(sort == "price_asc" ? "selected" : "")>Price: Low to High</option>
+                <option value="price_desc" @(sort == "price_desc" ? "selected" : "")>Price: High to Low</option>
+            </select>
+        </label>
+        <label>Price (USD):
+            <input type="number" name="minPrice" min="0" step="0.01" placeholder="Min" value="@minStr" style="width:74px;" />
+            &ndash;
+            <input type="number" name="maxPrice" min="0" step="0.01" placeholder="Max" value="@maxStr" style="width:74px;" />
+        </label>
+        <label>Max MOQ:
+            <input type="number" name="maxMoq" min="1" step="1" placeholder="Any" value="@moqStr" style="width:68px;" />
+        </label>
+        <label><input type="checkbox" name="deals" value="true" @(dealsOnly ? "checked" : "") onchange="this.form.submit()" /> Deals only</label>
+        <input type="submit" class="btn btn-sm" value="Filter" />
+        @if (minPrice.HasValue || maxPrice.HasValue || maxMoq.HasValue || dealsOnly || !string.IsNullOrEmpty(sort))
+        {
+            <a href="@baseUrl" class="muted">Reset</a>
+        }
+    </form>
+    <span class="muted">Page @pageIndex of @(pageCount < 1 ? 1 : pageCount)</span>
+</div>
+@if (CurrencyHelper.CurrentCode != "USD")
+{
+    <p class="muted" style="margin:-6px 0 10px;">Price filters are entered in USD (@CurrencyHelper.CurrencyNote). Displayed prices are converted for reference only.</p>
+}
+
+@if (products.Count == 0)
+{
+    <p class="muted">No products found. <a href="@Url.Action("List", "Product")">Browse all products</a>.</p>
+}
+else
+{
+    <div class="product-grid">
+        @foreach (Product product in products)
+        {
+            @Html.Partial("_ProductCard", product)
+        }
+    </div>
+}
+
+<div class="pager">
+    @if (pageIndex > 1)
+    {
+        <a href="@baseUrl?page=@(pageIndex - 1)@query">Previous</a>
+    }
+    @for (int i = 1; i <= pageCount; i++)
+    {
+        if (i == pageIndex)
+        {
+            <strong class="current">@i</strong>
+        }
+        else
+        {
+            <a href="@baseUrl?page=@i@query">@i</a>
+        }
+    }
+    @if (pageIndex < pageCount)
+    {
+        <a href="@baseUrl?page=@(pageIndex + 1)@query">Next</a>
+    }
+</div>

@@ -1,0 +1,52 @@
+﻿@using System
+@using System.Collections.Generic
+@using TradeMall.Model
+@{
+    List<Product> products = ViewData["Products"] as List<Product> ?? new List<Product>();
+    int total = Convert.ToInt32(ViewData["TotalCount"]);
+    int page = Convert.ToInt32(ViewData["PageIndex"]);
+    int pageCount = (int)Math.Ceiling((double)total / 20);
+}
+<div class="admin-page-head"><h1>商品与库存</h1><a class="btn primary" href="@Url.Action("EditProduct", "Admin")">+ 新增商品</a></div>
+<p class="muted">共 @total 件商品</p>
+<table class="admin-table">
+    <thead><tr><th>编号</th><th>商品</th><th>价格</th><th>促销价</th><th>库存</th><th>起订量</th><th>销量</th><th>状态</th><th>操作</th></tr></thead>
+    <tbody>
+        @foreach (Product p in products)
+        {
+            <tr>
+                <td>@p.Id</td>
+                <td><img src="@p.MainImage" alt="" style="width:40px;height:40px;object-fit:contain;vertical-align:middle;margin-right:8px;" />@p.Name</td>
+                <td>@p.Price.ToString("0.00") 美元</td>
+                <td>@(p.SalePrice.HasValue ? p.SalePrice.Value.ToString("0.00") + " 美元" : "-")</td>
+                <td>@p.Stock</td>
+                <td>@p.Moq</td>
+                <td>@p.SoldCount</td>
+                <td><span class="badge @(p.IsActive ? "status-4" : "status-5")">@(p.IsActive ? "已上架" : "已下架")</span></td>
+                <td>
+                    <a class="btn btn-sm" href="@Url.Action("EditProduct", "Admin", new { id = p.Id })">编辑</a>
+                    @using (Html.BeginForm("ToggleProduct", "Admin", FormMethod.Post, new { style = "display:inline;" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@p.Id" />
+                        <input type="hidden" name="active" value="@((!p.IsActive).ToString().ToLower())" />
+                        <input type="submit" class="btn btn-sm" value="@(p.IsActive ? "下架" : "上架")" />
+                    }
+                    @using (Html.BeginForm("DeleteProduct", "Admin", FormMethod.Post, new { style = "display:inline;", onsubmit = "return confirm('确定删除该商品吗？');" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@p.Id" />
+                        <input type="submit" class="btn btn-sm" value="删除" />
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+<div class="pager">
+    @for (int i = 1; i <= pageCount; i++)
+    {
+        if (i == page) { <strong class="current">@i</strong> }
+        else { <a href="@Url.Action("Products", "Admin", new { page = i })">@i</a> }
+    }
+</div>

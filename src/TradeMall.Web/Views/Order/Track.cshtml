@@ -1,0 +1,47 @@
+﻿@using System.Collections.Generic
+@using TradeMall.Model
+<h1>Track Your Order</h1>
+
+@using (Html.BeginForm("Track", "Order", FormMethod.Post))
+{
+    @Html.AntiForgeryToken()
+    <p>
+        <label>Order Number</label><br />
+        <input type="text" name="orderNo" />
+    </p>
+    <p>
+        <label>Email used when ordering</label><br />
+        <input type="text" name="email" />
+    </p>
+    <p><input type="submit" class="btn primary" value="Track" /></p>
+}
+
+@if (ViewData["Error"] != null)
+{
+    <p class="error">@ViewData["Error"]</p>
+}
+
+@{
+    Order order = ViewData["Order"] as Order;
+    List<PaymentRecord> payments = ViewData["Payments"] as List<PaymentRecord> ?? new List<PaymentRecord>();
+    string usdNote = order != null && CurrencyHelper.CurrentCode != "USD" ? " (USD $" + order.TotalAmount.ToString("0.00") + ")" : "";
+}
+@if (order != null)
+{
+    <h2>Order @order.OrderNo</h2>
+    @Html.Partial("_OrderTimeline", order)
+    <table class="cart-table">
+        <tr><th>Status</th><td><span class="badge status-@order.Status">@order.StatusText</span></td></tr>
+        <tr><th>Order Date</th><td>@order.CreatedOn.ToString("yyyy-MM-dd HH:mm")</td></tr>
+        <tr><th>Total</th><td>@CurrencyHelper.Format(order.TotalAmount)@usdNote</td></tr>
+        <tr><th>Payment</th><td>Western Union @order.Mtcn</td></tr>
+    </table>
+    if (payments.Count > 0)
+    {
+        <p>Last MTCN submitted: @payments[0].Mtcn (@(payments[0].IsVerified ? "Verified" : "Pending verification"))</p>
+    }
+    if (order.Status == (int)OrderStatus.PendingPayment || order.Status == (int)OrderStatus.MtcnSubmitted)
+    {
+        <p><a class="btn primary" href="@Url.RouteUrl("OrderPayment", new { orderNo = order.OrderNo, token = ViewData["OrderToken"] })">Continue to Payment</a></p>
+    }
+}

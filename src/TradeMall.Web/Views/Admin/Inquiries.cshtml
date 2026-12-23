@@ -1,0 +1,51 @@
+﻿@using System
+@using System.Collections.Generic
+@using TradeMall.Model
+@{
+    List<Inquiry> inquiries = ViewData["Inquiries"] as List<Inquiry> ?? new List<Inquiry>();
+    int status = Convert.ToInt32(ViewData["Status"]);
+}
+<div class="admin-page-head"><h1>客户询价</h1></div>
+<div class="action-bar">
+    <a class="btn btn-sm @(status == -1 ? "primary" : "")" href="@Url.Action("Inquiries", "Admin", new { status = -1 })">全部</a>
+    <a class="btn btn-sm @(status == 0 ? "primary" : "")" href="@Url.Action("Inquiries", "Admin", new { status = 0 })">新留言</a>
+    <a class="btn btn-sm @(status == 1 ? "primary" : "")" href="@Url.Action("Inquiries", "Admin", new { status = 1 })">已回复</a>
+</div>
+@if (inquiries.Count == 0)
+{
+    <p class="muted">暂无询价留言。</p>
+}
+else
+{
+    <table class="admin-table">
+        <thead><tr><th>时间</th><th>姓名</th><th>邮箱 / 国家</th><th>主题</th><th>内容</th><th>状态</th><th>操作</th></tr></thead>
+        <tbody>
+            @foreach (Inquiry q in inquiries)
+            {
+                <tr>
+                    <td>@q.CreatedOn.ToString("yyyy-MM-dd HH:mm")</td>
+                    <td>@q.Name</td>
+                    <td>@q.Email<br /><span class="muted">@q.Country</span></td>
+                    <td>@q.Subject</td>
+                    <td style="max-width:320px;">@q.Message</td>
+                    <td><span class="badge @(q.Status == 1 ? "status-4" : "status-1")">@(q.Status == 1 ? "已回复" : "新留言")</span></td>
+                    <td>
+                        @using (Html.BeginForm("InquiryStatus", "Admin", FormMethod.Post, new { style = "display:inline;" }))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@q.Id" />
+                            <input type="hidden" name="status" value="@(q.Status == 1 ? 0 : 1)" />
+                            <input type="submit" class="btn btn-sm" value="@(q.Status == 1 ? "标为新留言" : "标为已回复")" />
+                        }
+                        @using (Html.BeginForm("DeleteInquiry", "Admin", FormMethod.Post, new { style = "display:inline;", onsubmit = "return confirm('确定删除该留言吗？');" }))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@q.Id" />
+                            <input type="submit" class="btn btn-sm" value="删除" />
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

@@ -1,0 +1,67 @@
+﻿@using TradeMall.Common
+@using TradeMall.Model
+@{
+    Admin admin = Session["TradeMall_Admin"] as Admin;
+    string adminName = admin != null ? (!string.IsNullOrEmpty(admin.DisplayName) ? admin.DisplayName : admin.Username) : "管理员";
+    string roleName = admin != null ? (!string.IsNullOrEmpty(admin.RoleName) ? admin.RoleName : "未分配角色") : "";
+    string metaTitle = ViewData["MetaTitle"] as string ?? "管理后台 - 外贸商城";
+}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>@metaTitle</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link href="@Url.Content("~/Content/Admin.css?v=20261223i")" rel="stylesheet" type="text/css" />
+</head>
+<body>
+    <div class="admin-topbar">
+        <div class="admin-brand">
+            <button type="button" class="nav-toggle" id="adminNavToggle" aria-label="切换导航菜单">&#9776; 菜单</button>
+            <a href="@Url.Action("Index", "Admin")">外贸商城</a>
+            <span class="brand-tag">管理后台</span>
+        </div>
+        <div class="admin-topbar-right">
+            <span class="admin-user">当前管理员：@adminName（@roleName）</span>
+            <a href="@Url.Action("ChangePassword", "Admin")">修改密码</a>
+            <a href="@Url.Action("Index", "Home")" target="_blank">查看前台商城</a>
+            <a class="btn" href="@Url.Action("Logout", "Admin")">退出登录</a>
+        </div>
+    </div>
+
+    <div class="admin-shell" id="adminShell">
+        <aside class="admin-sidebar">
+            @Html.Partial("_AdminNav")
+        </aside>
+        <main class="admin-main">
+            <div class="admin-content">
+                @if (TempData["Message"] != null)
+                {
+                    <div class="message">@TempData["Message"]</div>
+                }
+                @if (TempData["Error"] != null)
+                {
+                    <div class="error">@TempData["Error"]</div>
+                }
+                @RenderBody()
+                <div class="admin-footer">&copy; 2026 外贸商城 &middot; 管理后台</div>
+            </div>
+        </main>
+    </div>
+
+    <script src="@Url.Content("~/Scripts/admin-upload.js?v=20261223f")" type="text/javascript"></script>
+    <script type="text/javascript">
+        (function () {
+            var toggle = document.getElementById('adminNavToggle');
+            var shell = document.getElementById('adminShell');
+            if (toggle && shell) {
+                toggle.onclick = function () {
+                    shell.className = shell.className.indexOf('nav-open') >= 0 ? 'admin-shell' : 'admin-shell nav-open';
+                };
+            }
+        })();
+    </script>
+</body>
+</html>

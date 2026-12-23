@@ -1,0 +1,60 @@
+﻿@model TradeMall.Web.Models.WithdrawViewModel
+@using System.Collections.Generic
+@using TradeMall.Model
+@using TradeMall.Web.Helpers
+@{
+    List<WithdrawalRequest> list = ViewData["Withdrawals"] as List<WithdrawalRequest> ?? new List<WithdrawalRequest>();
+}
+<h1>Commission Withdrawal</h1>
+<p>Available commission: <strong>$@Model.Available.ToString("0.00")</strong> &middot; Minimum withdrawal: $@Model.MinAmount.ToString("0.00")</p>
+
+@using (Html.BeginForm("Withdraw", "Distributor", FormMethod.Post))
+{
+    @Html.AntiForgeryToken()
+    @Html.ValidationSummary(true)
+    <fieldset>
+        <legend>Submit Withdrawal Request</legend>
+        <p>
+            <label>Amount (USD)</label><br />
+            @Html.TextBoxFor(m => m.Amount)
+            @Html.ValidationMessageFor(m => m.Amount)
+        </p>
+        <p>
+            <label>Payment Method</label><br />
+            @Html.DropDownListFor(m => m.PaymentMethod, new SelectList(new[] { "WesternUnion", "PayPal", "Bank Transfer" }))
+        </p>
+        <p>
+            <label>Account / Receiver Name</label><br />
+            @Html.TextBoxFor(m => m.PaymentAccount, new { style = "width:320px" })
+        </p>
+        <p>
+            <label>Remark</label><br />
+            @Html.TextAreaFor(m => m.Remark, new { rows = 2, cols = 60 })
+        </p>
+        <p><input type="submit" class="btn primary" value="Submit Request" /></p>
+    </fieldset>
+}
+
+<h2>Withdrawal History</h2>
+@if (list.Count == 0)
+{
+    <p class="muted">No withdrawal requests yet.</p>
+}
+else
+{
+    <table class="admin-table">
+        <thead><tr><th>Amount</th><th>Method</th><th>Status</th><th>Requested On</th><th>Review Note</th></tr></thead>
+        <tbody>
+            @foreach (WithdrawalRequest w in list)
+            {
+                <tr>
+                    <td>$@w.Amount.ToString("0.00")</td>
+                    <td>@w.PaymentMethod</td>
+                    <td>@DistributorLabel.WithdrawalStatus(w.StatusText)</td>
+                    <td>@w.CreatedOn.ToString("yyyy-MM-dd HH:mm")</td>
+                    <td>@w.ReviewRemark</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

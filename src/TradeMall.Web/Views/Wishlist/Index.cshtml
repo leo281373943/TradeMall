@@ -1,0 +1,51 @@
+﻿@using System.Collections.Generic
+@using TradeMall.Model
+@{
+    List<WishlistItem> items = ViewData["Items"] as List<WishlistItem> ?? new List<WishlistItem>();
+}
+<h1>My Wishlist</h1>
+@if (items.Count == 0)
+{
+    <div class="info-card">
+        <p>Your wishlist is empty. Browse our catalog and save products you like.</p>
+        <a class="btn primary" href="@Url.Action("List", "Product")">Browse Products</a>
+    </div>
+}
+else
+{
+    <div class="wishlist-grid">
+        @foreach (WishlistItem item in items)
+        {
+            <div class="product-card">
+                <a href="@Url.RouteUrl("ProductDetail", new { slug = item.Slug })">
+                    <img src="@item.MainImage" alt="@item.ProductName" />
+                    <h3>@item.ProductName</h3>
+                </a>
+                <p class="price">
+                    @if (item.SalePrice.HasValue && item.SalePrice.Value > 0)
+                    {
+                        <span class="price-old">@CurrencyHelper.Format(item.Price)</span>
+                        <span>@CurrencyHelper.Format(item.SalePrice.Value)</span>
+                    }
+                    else
+                    {
+                        <span>@CurrencyHelper.Format(item.Price)</span>
+                    }
+                </p>
+                @using (Html.BeginForm("Add", "Cart", FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="productId" value="@item.ProductId" />
+                    <input type="hidden" name="quantity" value="1" />
+                    <input type="submit" class="btn primary btn-sm" value="Add to Cart" />
+                }
+                @using (Html.BeginForm("Remove", "Wishlist", FormMethod.Post, new { style = "display:inline;" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="productId" value="@item.ProductId" />
+                    <input type="submit" class="btn btn-sm" value="Remove" />
+                }
+            </div>
+        }
+    </div>
+}

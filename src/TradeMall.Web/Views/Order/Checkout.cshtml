@@ -1,0 +1,149 @@
+﻿@model TradeMall.Web.Models.CheckoutViewModel
+@using System
+@using System.Collections.Generic
+@using TradeMall.Model
+@{
+    List<CartItem> items = Model.CartItems;
+    List<ShippingMethod> methods = ViewData["ShippingMethods"] as List<ShippingMethod> ?? new List<ShippingMethod>();
+    ShippingMethod selectedShipping = ViewData["SelectedShipping"] as ShippingMethod;
+    decimal shippingFee = Convert.ToDecimal(ViewData["ShippingFee"]);
+    Coupon coupon = ViewData["Coupon"] as Coupon;
+    decimal discount = Convert.ToDecimal(ViewData["DiscountAmount"]);
+    decimal memberDiscount = Convert.ToDecimal(ViewData["MemberDiscount"]);
+    MemberLevel memberLevel = ViewData["MemberLevel"] as MemberLevel;
+    List<CustomerAddress> savedAddresses = ViewData["Addresses"] as List<CustomerAddress> ?? new List<CustomerAddress>();
+    decimal subtotal = Convert.ToDecimal(ViewData["SubtotalAmount"]);
+    decimal grandTotal = Convert.ToDecimal(ViewData["GrandTotal"]);
+}
+<h1>Checkout</h1>
+
+@if (ViewData["Referrer"] != null)
+{
+    var refDistributor = ViewData["Referrer"] as TradeMall.Model.Distributor;
+    <div class="message">您由分销商 <strong>@refDistributor.Code</strong> 推荐访问，本单将计入其佣金。</div>
+}
+
+@using (Html.BeginForm("Checkout", "Order", FormMethod.Get))
+{
+    <fieldset>
+        <legend>Shipping Method</legend>
+        @foreach (ShippingMethod m in methods)
+        {
+            <label style="display:block;margin:8px 0;">
+                <input type="radio" name="shippingMethod" value="@m.Code" @(selectedShipping != null && selectedShipping.Code == m.Code ? "checked" : "") onchange="this.form.submit()" />
+                <strong>@m.Name</strong> — @m.EstimatedDays
+                @if (m.FreeThreshold.HasValue)
+                {
+                    <span class="muted">(Free over @CurrencyHelper.Format(m.FreeThreshold.Value))</span>
+                }
+            </label>
+        }
+        <p class="muted">Freight is calculated by destination service and package weight. <button type="submit" class="btn btn-sm">Update shipping</button></p>
+    </fieldset>
+}
+
+@using (Html.BeginForm("Checkout", "Order", FormMethod.Post))
+{
+    @Html.AntiForgeryToken()
+    @Html.ValidationSummary(true)
+    if (selectedShipping != null)
+    {
+        <input type="hidden" name="shippingMethod" value="@selectedShipping.Code" />
+    }
+    <fieldset>
+        <legend>Shipping Information</legend>
+        @if (savedAddresses.Count > 0)
+        {
+            <p>
+                <label>Use a saved address</label><br />
+                <select id="savedAddressSelect" onchange="applySavedAddress()">
+                    <option value="">— Select a saved address —</option>
+                    @foreach (CustomerAddress a in savedAddresses)
+                    {
+                        <option value="@a.Id" data-receiver="@a.ReceiverName" data-phone="@a.Phone" data-country="@a.Country" data-address="@(a.Address + (string.IsNullOrEmpty(a.City) ? "" : ", " + a.City) + (string.IsNullOrEmpty(a.ZipCode) ? "" : " " + a.ZipCode))">@a.ReceiverName — @a.Country @(a.IsDefault ? "(Default)" : "")</option>
+                    }
+                </select>
+            </p>
+        }
+        <p>
+            <label>Customer Name</label><br />
+            @Html.TextBoxFor(m => m.CustomerName)
+            @Html.ValidationMessageFor(m => m.CustomerName)
+        </p>
+        <p>
+            <label>Email</label><br />
+            @Html.TextBoxFor(m => m.Email)
+            @Html.ValidationMessageFor(m => m.Email)
+        </p>
+        <p>
+            <label>Phone</label><br />
+            @Html.TextBoxFor(m => m.Phone)
+        </p>
+        <p>
+            <label>Country</label><br />
+            @Html.TextBoxFor(m => m.Country)
+            @Html.ValidationMessageFor(m => m.Country)
+        </p>
+        <p>
+            <label>Address</label><br />
+            @Html.TextAreaFor(m => m.Address, new { rows = 4, cols = 60 })
+            @Html.ValidationMessageFor(m => m.Address)
+        </p>
+        <p>
+            <label>Notes (optional)</label><br />
+            @Html.TextAreaFor(m => m.Notes, new { rows = 3, cols = 60 })
+        </p>
+    </fieldset>
+
+    <fieldset>
+        <legend>Order Summary</legend>
+        <table class="cart-table">
+            <thead><tr><th>Product</th><th>Price</th><th>Qty</th><th>Subtotal</th></tr></thead>
+            <tbody>
+                @foreach (CartItem item in items)
+                {
+                    <tr>
+                        <td>@item.ProductName</td>
+                        <td>@CurrencyHelper.Format(item.UnitPrice)</td>
+                        <td>@item.Quantity</td>
+                        <td>@CurrencyHelper.Format(item.Subtotal)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <p class="total-line" style="font-size:14px;">Subtotal: @CurrencyHelper.Format(subtotal)</p>
+        @if (coupon != null)
+        {
+            <p class="total-line" style="font-size:14px;color:#2e7d32;">Coupon (@coupon.Code): -@CurrencyHelper.Format(discount)</p>
+        }
+        @if (memberLevel != null && memberDiscount > 0)
+        {
+            <p class="total-line" style="font-size:14px;color:#1a5fb4;">Member Discount (@MemberLabel.LevelName(memberLevel.Name), @((memberLevel.DiscountRate * 100).ToString("0.#"))%): -@CurrencyHelper.Format(memberDiscount)</p>
+        }
+        <p class="total-line" style="font-size:14px;">Shipping: @CurrencyHelper.Format(shippingFee)</p>
+        <p class="total-line"><strong>Grand Total: @CurrencyHelper.Format(grandTotal)</strong></p>
+        @if (CurrencyHelper.CurrentCode != "USD")
+        {
+            <p class="muted">@CurrencyHelper.CurrencyNote (reference rate). All orders are settled in USD ($@grandTotal.ToString("0.00")) via Western Union.</p>
+        }
+    </fieldset>
+
+    <fieldset>
+        <legend>Payment Method</legend>
+        <p><strong>Western Union</strong> — after placing the order you will receive the receiver details and instructions to submit your MTCN.</p>
+    </fieldset>
+
+    <p><input type="submit" class="btn primary" value="Place Order" /></p>
+}
+<script type="text/javascript">
+    function applySavedAddress() {
+        var sel = document.getElementById('savedAddressSelect');
+        if (!sel || sel.selectedIndex <= 0) return;
+        var opt = sel.options[sel.selectedIndex];
+        var map = { 'CustomerName': 'receiver', 'Phone': 'phone', 'Country': 'country', 'Address': 'address' };
+        for (var id in map) {
+            var el = document.getElementById(id);
+            if (el) el.value = opt.getAttribute('data-' + map[id]) || '';
+        }
+    }
+</script>

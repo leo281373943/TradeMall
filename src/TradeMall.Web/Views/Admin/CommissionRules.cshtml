@@ -1,0 +1,76 @@
+﻿@using System.Collections.Generic
+@using TradeMall.Model
+@{
+    List<CommissionRule> rules = ViewData["Rules"] as List<CommissionRule> ?? new List<CommissionRule>();
+    List<Setting> settings = ViewData["Settings"] as List<Setting> ?? new List<Setting>();
+    Dictionary<string, string> settingLabels = new Dictionary<string, string>();
+    settingLabels["DefaultCommissionRate"] = "默认佣金比例";
+    settingLabels["MinWithdrawAmount"] = "最低提现金额";
+    settingLabels["CommissionOnStatus"] = "计佣金订单状态";
+    settingLabels["ReferralCookieDays"] = "推广码有效天数";
+    settingLabels["DistributorCodePrefix"] = "推广码前缀";
+}
+<h1>佣金规则配置</h1>
+<p>匹配优先级：数字越大越优先。命中顺序为 分销商专属 &gt; 产品 &gt; 分类 &gt; 全局；等级比例作为兜底。</p>
+
+<table class="admin-table">
+    <thead><tr><th>名称</th><th>作用域</th><th>目标</th><th>方式</th><th>值</th><th>封顶</th><th>优先级</th><th>状态</th><th>操作</th></tr></thead>
+    <tbody>
+        @foreach (CommissionRule r in rules)
+        {
+            string targetText = r.DistributorId.HasValue ? ("分销商 #" + r.DistributorId.Value.ToString()) : r.TargetId.ToString();
+            string typeText = r.CommissionType == (int)CommissionType.Percentage ? "百分比" : "固定金额";
+            string valueText;
+            if (r.CommissionType == (int)CommissionType.Percentage)
+            {
+                valueText = (r.CommissionValue * 100).ToString("0.##") + "%";
+            }
+            else
+            {
+                valueText = r.CommissionValue.ToString("0.00") + " 美元";
+            }
+            string maxText = r.MaxCommission.HasValue ? (r.MaxCommission.Value.ToString("0.00") + " 美元") : "-";
+            string statusText = r.IsActive ? "启用" : "停用";
+            <tr>
+                <td>@r.Name</td>
+                <td>@r.ScopeText</td>
+                <td>@targetText</td>
+                <td>@typeText</td>
+                <td>@valueText</td>
+                <td>@maxText</td>
+                <td>@r.Priority</td>
+                <td>@statusText</td>
+                <td>
+                    <a class="btn btn-sm" href="@Url.Action("EditRule", "Admin", new { id = r.Id })">编辑</a>
+                    @using (Html.BeginForm("DeleteRule", "Admin", FormMethod.Post)) { @Html.AntiForgeryToken() <input type="hidden" name="id" value="@r.Id" /><input type="submit" class="btn btn-sm" value="删除" /> }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+<p><a class="btn primary" href="@Url.Action("EditRule", "Admin")">新增规则</a></p>
+
+<h2>系统参数</h2>
+<table class="admin-table">
+    <thead><tr><th>参数</th><th>值</th><th>说明</th></tr></thead>
+    <tbody>
+        @foreach (Setting s in settings)
+        {
+            string label = settingLabels.ContainsKey(s.SettingKey) ? settingLabels[s.SettingKey] : s.SettingKey;
+            <tr>
+                <td>@label</td>
+                <td>
+                    @using (Html.BeginForm("UpdateSetting", "Admin", FormMethod.Post))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="key" value="@s.SettingKey" />
+                        <input type="hidden" name="description" value="@s.Description" />
+                        <input type="text" name="value" value="@s.SettingValue" />
+                        <input type="submit" class="btn btn-sm" value="保存" />
+                    }
+                </td>
+                <td>@s.Description</td>
+            </tr>
+        }
+    </tbody>
+</table>

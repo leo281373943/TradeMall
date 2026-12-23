@@ -1,0 +1,56 @@
+﻿@using System.Collections.Generic
+@using TradeMall.Common
+@using TradeMall.Model
+@using TradeMall.Web.Helpers
+@{
+    Distributor d = ViewData["Distributor"] as Distributor;
+    List<Referral> referrals = ViewData["Referrals"] as List<Referral> ?? new List<Referral>();
+    List<CommissionRecord> commissions = ViewData["Commissions"] as List<CommissionRecord> ?? new List<CommissionRecord>();
+    if (d == null) { return; }
+    string promoUrl = SeoHelper.AbsoluteUrl(AppConfig.SiteUrl, "ref/" + d.Code);
+}
+<h1>Distributor Center</h1>
+<p>Welcome, @(d.Customer == null ? "" : d.Customer.Name)! Tier: @DistributorLabel.LevelName(d.LevelName) &middot; Status: @DistributorLabel.DistributorStatus(d.StatusText)
+   <a href="@Url.Action("Logout", "Distributor")">Sign out</a></p>
+
+<div class="stats">
+    <div class="stat"><span>Lifetime Sales</span><strong>$@d.TotalSales.ToString("0.00")</strong></div>
+    <div class="stat"><span>Total Orders</span><strong>@d.TotalOrders</strong></div>
+    <div class="stat"><span>Lifetime Commission</span><strong>$@d.TotalCommission.ToString("0.00")</strong></div>
+    <div class="stat"><span>Available Commission</span><strong>$@d.AvailableCommission.ToString("0.00")</strong></div>
+</div>
+
+<fieldset>
+    <legend>My Referral Link</legend>
+    <p class="promo-link">@promoUrl</p>
+    <p>Share this link with friends. Once they place an order through it and payment is verified, you earn a commission on the order amount.</p>
+</fieldset>
+
+<p>
+    <a class="btn primary" href="@Url.Action("Withdraw", "Distributor")">Request Withdrawal</a>
+    <a class="btn" href="@Url.Action("Commissions", "Distributor")">View Commission Details</a>
+</p>
+
+<h2>Referred Customers (@referrals.Count)</h2>
+@if (referrals.Count == 0)
+{
+    <p class="muted">No referred customers yet. Start sharing your referral link.</p>
+}
+else
+{
+    <table class="admin-table">
+        <thead><tr><th>Customer</th><th>Orders</th><th>Sales</th><th>Commission</th><th>Linked On</th></tr></thead>
+        <tbody>
+            @foreach (Referral r in referrals)
+            {
+                <tr>
+                    <td>@r.CustomerName</td>
+                    <td>@r.TotalOrders</td>
+                    <td>$@r.TotalSales.ToString("0.00")</td>
+                    <td>$@r.TotalCommission.ToString("0.00")</td>
+                    <td>@r.CreatedOn.ToString("yyyy-MM-dd")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

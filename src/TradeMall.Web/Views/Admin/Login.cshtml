@@ -1,0 +1,39 @@
+﻿@{
+    Layout = "~/Views/Shared/_AdminLoginLayout.cshtml";
+}
+@if (ViewData["Error"] != null)
+{
+    <p class="error">@ViewData["Error"]</p>
+}
+@using (Html.BeginForm("Login", "Admin", FormMethod.Post))
+{
+    @Html.AntiForgeryToken()
+    <p>
+        <label for="username">用户名</label>
+        <input type="text" id="username" name="username" autocomplete="username" />
+    </p>
+    <p>
+        <label for="password">密码</label>
+        <input type="password" id="password" name="password" autocomplete="current-password" />
+    </p>
+    <p>
+        <label for="captcha">验证码</label>
+        <span class="captcha-row">
+            <input type="text" id="captcha" name="captcha" maxlength="4" autocomplete="off" placeholder="请输入 4 位数字" />
+            <img id="captchaImg" src="@Url.Action("Captcha", "Admin")" alt="验证码，点击刷新" title="点击换一张" />
+            <a href="javascript:void(0)" id="captchaRefresh" class="captcha-refresh" title="换一张">换一张</a>
+        </span>
+    </p>
+    <p><input type="submit" class="btn primary" value="登 录" /></p>
+}
+<script type="text/javascript">
+    (function () {
+        var img = document.getElementById('captchaImg');
+        var refresh = document.getElementById('captchaRefresh');
+        function reload() {
+            if (img) img.src = '@Url.Action("Captcha", "Admin")?t=' + new Date().getTime();
+        }
+        if (img) img.onclick = reload;
+        if (refresh) refresh.onclick = reload;
+    })();
+</script>
