@@ -1,0 +1,10 @@
+﻿<h1>Order Not Found</h1>
+<p class="muted">We could not open this order page.</p>
+<div class="notfound-box">
+    <p>This order does not exist, or the link you used has expired or is missing its access token.</p>
+    <p>You can look up your order with the order number and the email address used at checkout, or contact us if you need help.</p>
+    <p>
+        <a class="btn primary" href="@Url.Action("Track", "Order")">Track Your Order</a>
+        <a class="btn" href="@Url.Action("Index", "Home")">Back to Home</a>
+    </p>
+</div>

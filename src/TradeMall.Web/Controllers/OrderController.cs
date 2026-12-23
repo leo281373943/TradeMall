@@ -290,6 +290,18 @@ namespace TradeMall.Web.Controllers
             return OrderAccessHelper.Validate(order.OrderNo, order.Email, token);
         }
 
+        /// <summary>
+        /// 订单不存在或访问凭据无效时的友好提示（保持 404 状态码，不暴露服务器路径）
+        /// </summary>
+        private ActionResult OrderNotFound()
+        {
+            Response.StatusCode = 404;
+            Response.TrySkipIisCustomErrors = true;
+            SetSeo("Order Not Found", "We could not find this order.", "order not found", "/Order/Track");
+            SetBreadcrumb("Home", "Order Not Found");
+            return View("OrderNotFound");
+        }
+
         private void PopulatePaymentView(Order order, string token)
         {
             ViewData["Order"] = order;
@@ -310,7 +322,7 @@ namespace TradeMall.Web.Controllers
         public ActionResult Payment(string orderNo, string token)
         {
             Order order = _orderBll.GetByOrderNo(orderNo);
-            if (!CanAccessOrder(order, token)) return HttpNotFound();
+            if (!CanAccessOrder(order, token)) return OrderNotFound();
 
             PopulatePaymentView(order, token);
             if (order.IsPayPal)
@@ -351,7 +363,7 @@ namespace TradeMall.Web.Controllers
         public ActionResult PayPalReturn(string orderNo, string ot)
         {
             Order order = _orderBll.GetByOrderNo(orderNo);
-            if (!CanAccessOrder(order, ot)) return HttpNotFound();
+            if (!CanAccessOrder(order, ot)) return OrderNotFound();
             ViewData["Order"] = order;
             ViewData["Payments"] = _paymentBll.GetByOrderId(order.Id);
             ViewData["OrderToken"] = OrderAccessHelper.CreateToken(order.OrderNo, order.Email);
@@ -364,7 +376,7 @@ namespace TradeMall.Web.Controllers
         public ActionResult PayPalCancel(string orderNo, string ot)
         {
             Order order = _orderBll.GetByOrderNo(orderNo);
-            if (!CanAccessOrder(order, ot)) return HttpNotFound();
+            if (!CanAccessOrder(order, ot)) return OrderNotFound();
             ViewData["Order"] = order;
             ViewData["OrderToken"] = OrderAccessHelper.CreateToken(order.OrderNo, order.Email);
             SetSeo("Payment Cancelled - Order " + order.OrderNo, "PayPal payment was cancelled", "paypal,cancelled", "/Order/Track");
@@ -376,7 +388,7 @@ namespace TradeMall.Web.Controllers
         public ActionResult SubmitMtcn(MtcnViewModel model)
         {
             Order order = _orderBll.GetByOrderNo(model.OrderNo);
-            if (!CanAccessOrder(order, model.Token)) return HttpNotFound();
+            if (!CanAccessOrder(order, model.Token)) return OrderNotFound();
 
             if (!ModelState.IsValid)
             {
@@ -414,7 +426,7 @@ namespace TradeMall.Web.Controllers
         public ActionResult Success(string orderNo, string token)
         {
             Order order = _orderBll.GetByOrderNo(orderNo);
-            if (!CanAccessOrder(order, token)) return HttpNotFound();
+            if (!CanAccessOrder(order, token)) return OrderNotFound();
 
             ViewData["Order"] = order;
             ViewData["Payments"] = _paymentBll.GetByOrderId(order.Id);
