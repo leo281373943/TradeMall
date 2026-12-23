@@ -54,10 +54,10 @@
     <meta property="og:url" content="@canonical" />
     <meta property="og:site_name" content="@AppConfig.SiteName" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link href="@Url.Content("~/Content/Site.css?v=20261223g")" rel="stylesheet" type="text/css" />
+    <link href="@Url.Content("~/Content/Site.css?v=20261223r")" rel="stylesheet" type="text/css" />
     <script src="@Url.Content("~/Scripts/gallery.js?v=20261223g")" type="text/javascript"></script>
     <script src="@Url.Content("~/Scripts/slider.js?v=20261223g")" type="text/javascript"></script>
-    <script src="@Url.Content("~/Scripts/image-enhance.js?v=20261223g")" type="text/javascript"></script>
+    <script src="@Url.Content("~/Scripts/image-enhance.js?v=20261223h")" type="text/javascript"></script>
     <script type="application/ld+json">
     {"@@context":"http://schema.org","@@type":"Organization","name":"@AppConfig.SiteName","url":"@AppConfig.SiteUrl"}
     </script>
@@ -65,7 +65,7 @@
 <body>
     <div class="topbar">
         <div class="container">
-            <span>Factory-direct wholesale &middot; Low MOQ &middot; Worldwide shipping &middot; Western Union</span>
+            <span>Factory-direct wholesale &middot; Low MOQ &middot; Worldwide shipping &middot; PayPal &amp; Western Union</span>
             <span class="topbar-right">
                 @if (customer != null)
                 {
@@ -79,6 +79,7 @@
                     <a href="@Url.Action("Register", "Customer")">Register</a>
                 }
                 <a href="@Url.Action("Track", "Order")">Track Order</a>
+                <a href="@Url.Action("Program", "Distributor")">Earn Commission</a>
                 <a href="@Url.Action("Contact", "Home")">Support</a>
             </span>
         </div>
@@ -99,7 +100,7 @@
                 <a href="@Url.Action("Index", "Compare")">Compare @Html.Raw(compareBadge)</a>
                 <a href="@Url.Action("Index", "Wishlist")">Wishlist @Html.Raw(wishBadge)</a>
                 <a href="@Url.Action("Index", "Cart")" class="cart-link">Cart @Html.Raw(cartBadge)</a>
-                <a class="btn btn-sm" href="@Url.Action("Apply", "Distributor")">Earn Commission</a>
+                <a class="btn btn-sm" href="@Url.Action("Program", "Distributor")">Affiliate Program</a>
             </div>
         </div>
     </div>
@@ -119,7 +120,7 @@
                     }
                 }
                 <a href="@Url.Action("Index", "Member")">Member Center</a>
-                <a class="@distActive" href="@Url.Action("Apply", "Distributor")">Affiliate</a>
+                <a class="@distActive" href="@Url.Action("Program", "Distributor")">Affiliate Program</a>
             </div>
             <form action="@Url.RouteUrl("ProductSearch")" method="get" class="search-form">
                 <input type="text" name="keyword" placeholder="Search products..." />
@@ -191,7 +192,8 @@
                 <div>
                     <h4>Company</h4>
                     <a href="@Url.Action("About", "Home")">About Us</a>
-                    <a href="@Url.Action("Apply", "Distributor")">Affiliate Program</a>
+                    <a href="@Url.Action("Program", "Distributor")">Affiliate Program</a>
+                    <a href="@Url.Action("Apply", "Distributor")">Become a Distributor</a>
                     <a href="@Url.Action("Login", "Distributor")">Distributor Center</a>
                     <a href="@Url.RouteUrl("Sitemap")">Sitemap</a>
                     <a href="@Url.Action("Login", "Admin")">Admin</a>
@@ -201,7 +203,7 @@
                     <p>Email: @supportEmail</p>
                     @if (!string.IsNullOrEmpty(whatsapp)) { <p>WhatsApp: @whatsapp</p> }
                     @if (!string.IsNullOrEmpty(skype)) { <p>Skype: @skype</p> }
-                    <p>Payment: Western Union (MTCN)</p>
+                    <p>Payment: PayPal &amp; Western Union (MTCN)</p>
                 </div>
             </div>
             <p class="copyright">&copy; 2026 @AppConfig.SiteName. All rights reserved. Factory direct wholesale from China.</p>

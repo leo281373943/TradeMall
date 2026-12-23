@@ -28,17 +28,15 @@ namespace TradeMall.Web.Models
     /// <summary>佣金提现表单</summary>
     public class WithdrawViewModel
     {
-        [Required(ErrorMessage = "请填写提现金额")]
-        [Range(typeof(decimal), "0.01", "1000000", ErrorMessage = "提现金额必须大于 0")]
         public decimal Amount { get; set; }
-
         public string PaymentMethod { get; set; }
-
-        [Required(ErrorMessage = "请填写收款账号/姓名")]
         public string PaymentAccount { get; set; }
-
         public string Remark { get; set; }
+        /// <summary>可提现金额</summary>
         public decimal Available { get; set; }
+        /// <summary>未可用金额（未生效佣金）</summary>
+        public decimal Unavailable { get; set; }
+        /// <summary>每次固定提现金额</summary>
         public decimal MinAmount { get; set; }
     }
 

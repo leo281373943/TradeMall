@@ -4,27 +4,28 @@
 @{
     List<WithdrawalRequest> list = ViewData["Withdrawals"] as List<WithdrawalRequest> ?? new List<WithdrawalRequest>();
     int total = Convert.ToInt32(ViewData["TotalCount"]);
-    int filter = Convert.ToInt32(ViewData["StatusFilter"]);
-    System.Collections.Generic.Dictionary<string, string> methodLabels = new System.Collections.Generic.Dictionary<string, string>();
-    methodLabels["WesternUnion"] = "西联汇款";
-    methodLabels["PayPal"] = "贝宝";
-    methodLabels["Bank Transfer"] = "银行转账";
 }
 <h1>佣金提现审核</h1>
 <p>共 @total 条 &middot;
    <a href="@Url.Action("Withdrawals", new { status = -1 })">全部</a> |
    <a href="@Url.Action("Withdrawals", new { status = 0 })">待审核</a> |
-   <a href="@Url.Action("Withdrawals", new { status = 1 })">已打款</a></p>
+   <a href="@Url.Action("Withdrawals", new { status = 3 })">审核通过·待打款</a> |
+   <a href="@Url.Action("Withdrawals", new { status = 1 })">已完成</a> |
+   <a href="@Url.Action("Withdrawals", new { status = 2 })">已拒绝</a></p>
+<div class="admin-note">
+    <strong>提现规则：</strong>每次固定 100 美元、每个自然月限申请一次、可提现金额不足 100 美元不可提现；
+    分销商须先设置收款 PayPal 账号。管理员「审核通过」后，商城在线下通过 PayPal 打款至该账号；
+    打款完成后管理员点击「已打款」，系统自动将申请记录转为「已完成」并扣减可提现金额。
+</div>
 
 <table class="admin-table">
-    <thead><tr><th>分销商</th><th>金额</th><th>收款方式</th><th>账号</th><th>状态</th><th>申请时间</th><th>操作</th></tr></thead>
+    <thead><tr><th>分销商</th><th>金额</th><th>PayPal 收款账号</th><th>状态</th><th>申请时间</th><th>操作</th></tr></thead>
     <tbody>
         @foreach (WithdrawalRequest w in list)
         {
             <tr>
                 <td>@w.DistributorCode @w.CustomerName</td>
                 <td><strong>@w.Amount.ToString("0.00") 美元</strong></td>
-                <td>@(methodLabels.ContainsKey(w.PaymentMethod) ? methodLabels[w.PaymentMethod] : w.PaymentMethod)</td>
                 <td>@w.PaymentAccount</td>
                 <td>@w.StatusText</td>
                 <td>@w.CreatedOn.ToString("yyyy-MM-dd HH:mm")</td>
@@ -36,8 +37,27 @@
                             @Html.AntiForgeryToken()
                             <input type="hidden" name="id" value="@w.Id" />
                             <input type="hidden" name="approve" value="true" />
-                            <input type="text" name="remark" placeholder="备注" />
-                            <input type="submit" value="确认打款" />
+                            <input type="text" name="remark" placeholder="审核备注" />
+                            <input type="submit" value="审核通过" />
+                        }
+                        using (Html.BeginForm("ReviewWithdrawal", "Admin", FormMethod.Post))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@w.Id" />
+                            <input type="hidden" name="approve" value="false" />
+                            <input type="text" name="remark" placeholder="拒绝原因" />
+                            <input type="submit" value="拒绝" />
+                        }
+                    }
+                    else if (w.Status == (int)WithdrawalStatus.Approved)
+                    {
+                        <text>请线下 PayPal 打款至 @w.PaymentAccount</text><br />
+                        using (Html.BeginForm("MarkWithdrawalPaid", "Admin", FormMethod.Post))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@w.Id" />
+                            <input type="text" name="remark" placeholder="打款备注" />
+                            <input type="submit" value="已打款（转已完成）" />
                         }
                         using (Html.BeginForm("ReviewWithdrawal", "Admin", FormMethod.Post))
                         {
@@ -51,6 +71,10 @@
                     else
                     {
                         @w.ReviewRemark
+                        if (w.PaidOn.HasValue)
+                        {
+                            <br /><span class="muted">打款完成：@w.PaidOn.Value.ToString("yyyy-MM-dd HH:mm") @w.PaidBy</span>
+                        }
                     }
                 </td>
             </tr>

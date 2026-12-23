@@ -44,7 +44,12 @@ namespace TradeMall.BLL
 
         public decimal GetMinWithdrawAmount()
         {
-            return _settings.GetDecimal("MinWithdrawAmount", 50m);
+            return _settings.GetDecimal("WithdrawAmountPerRequest", _settings.GetDecimal("MinWithdrawAmount", 100m));
+        }
+
+        public void SetPayPalAccount(int distributorId, string account)
+        {
+            new WithdrawalBLL().SetPayPalAccount(distributorId, account);
         }
 
         public decimal GetDefaultCommissionRate()

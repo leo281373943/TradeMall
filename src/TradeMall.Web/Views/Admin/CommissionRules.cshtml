@@ -5,13 +5,31 @@
     List<Setting> settings = ViewData["Settings"] as List<Setting> ?? new List<Setting>();
     Dictionary<string, string> settingLabels = new Dictionary<string, string>();
     settingLabels["DefaultCommissionRate"] = "默认佣金比例";
-    settingLabels["MinWithdrawAmount"] = "最低提现金额";
+    settingLabels["MinWithdrawAmount"] = "每次提现金额（美元）";
+    settingLabels["WithdrawAmountPerRequest"] = "每次提现固定金额";
+    settingLabels["WithdrawMonthlyLimit"] = "每月提现次数上限";
     settingLabels["CommissionOnStatus"] = "计佣金订单状态";
+    settingLabels["CommissionHoldDays"] = "佣金到账等待天数";
     settingLabels["ReferralCookieDays"] = "推广码有效天数";
     settingLabels["DistributorCodePrefix"] = "推广码前缀";
 }
 <h1>佣金规则配置</h1>
 <p>匹配优先级：数字越大越优先。命中顺序为 分销商专属 &gt; 产品 &gt; 分类 &gt; 全局；等级比例作为兜底。</p>
+<div class="admin-note">
+    <strong>佣金到账与作废规则：</strong>
+    订单付款确认后按上述规则生成「未生效」佣金，此时仅计入分销业绩、<strong>不进入可提现佣金账</strong>；
+    订单进入「已完成」后开始计算等待期，<strong>满 10 天（由「佣金到账等待天数」参数控制）且订单仍为已完成</strong>时，
+    佣金自动转为「待提现」并计入分销商可提现账；若订单最终未达完成状态（如取消），该订单佣金<strong>作废</strong>，
+    已到账的予以扣回。
+</div>
+<div class="admin-note">
+    <strong>佣金账户与提现规则：</strong>
+    分销商账户佣金分为「可提现金额」与「未可用金额」：未生效佣金（订单完成未满等待期）计入<strong>未可用金额</strong>，
+    到账佣金扣除已打款与在途申请占用后为<strong>可提现金额</strong>。提现<strong>每次固定 100 美元、每个自然月限一次</strong>，
+    可提现金额不足 100 美元不可申请；分销商须先设置<strong>收款 PayPal 账号</strong>。
+    管理员「审核通过」后由商城<strong>线下通过 PayPal 打款</strong>至分销商 PayPal 账号，
+    打款完成后管理员再操作「已打款」，系统<strong>自动将申请记录转为「已完成」</strong>并扣减可提现金额。
+</div>
 
 <table class="admin-table">
     <thead><tr><th>名称</th><th>作用域</th><th>目标</th><th>方式</th><th>值</th><th>封顶</th><th>优先级</th><th>状态</th><th>操作</th></tr></thead>

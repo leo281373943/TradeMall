@@ -34,7 +34,7 @@ namespace TradeMall.Web.Helpers
         {
             switch (text)
             {
-                case "未生效": return "Inactive";
+                case "未生效": return "Inactive (Pending)";
                 case "待提现": return "Available";
                 case "已作废": return "Void";
                 case "已结算": return "Settled";
@@ -46,8 +46,9 @@ namespace TradeMall.Web.Helpers
         {
             switch (text)
             {
-                case "待审核": return "Pending";
-                case "已打款": return "Paid";
+                case "待审核": return "Pending Review";
+                case "审核通过·待打款": return "Approved · Awaiting PayPal Payout";
+                case "已完成": return "Completed";
                 case "已拒绝": return "Rejected";
                 default: return string.IsNullOrEmpty(text) ? "Unknown" : text;
             }
@@ -56,6 +57,9 @@ namespace TradeMall.Web.Helpers
         public static string CommissionRemark(string remark)
         {
             if (string.IsNullOrEmpty(remark)) return "";
+            if (remark.IndexOf("订单完成满", StringComparison.Ordinal) >= 0) return "Credited after the order completion holding period";
+            if (remark.IndexOf("订单未达完成状态", StringComparison.Ordinal) >= 0) return "Voided: order did not reach completed status";
+            if (remark.IndexOf("订单取消", StringComparison.Ordinal) >= 0) return "Voided: order cancelled";
             return remark.Replace("订单", "Order")
                          .Replace("佣金", "commission")
                          .Replace("作废", "voided")

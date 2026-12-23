@@ -1,6 +1,7 @@
 using System.Web.Mvc;
 using TradeMall.BLL;
 using TradeMall.Common;
+using TradeMall.Model;
 
 namespace TradeMall.Web.Controllers
 {
@@ -16,8 +17,16 @@ namespace TradeMall.Web.Controllers
             ViewData["Latest"] = _productBll.GetLatest(8);
             ViewData["Deals"] = _productBll.GetDeals(8);
             ViewData["BestSellers"] = _productBll.GetBestSellers(8);
-            SetSeo("Home", "Wholesale products from China. Factory price, worldwide shipping, Western Union payment.",
-                "wholesale,foreign trade,china supplier", "/");
+            DistributorBLL distBll = new DistributorBLL();
+            decimal maxRate = distBll.GetDefaultCommissionRate();
+            foreach (DistributorLevel lv in distBll.GetLevels())
+            {
+                if (lv.CommissionRate > maxRate) maxRate = lv.CommissionRate;
+            }
+            ViewData["AffiliateMaxRate"] = maxRate;
+            ViewData["AffiliateMinWithdraw"] = distBll.GetMinWithdrawAmount();
+            SetSeo("Home", "Wholesale products from China. Factory price, worldwide shipping, PayPal & Western Union payment, affiliate commission program.",
+                "wholesale,foreign trade,china supplier,affiliate commission", "/");
             SetBreadcrumb("Home");
             return View();
         }

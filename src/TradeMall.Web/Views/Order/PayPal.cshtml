@@ -1,0 +1,81 @@
+﻿@model TradeMall.Web.Models.PayPalViewModel
+@using System.Collections.Generic
+@using TradeMall.Common
+@using TradeMall.Model
+@{
+    Order order = ViewData["Order"] as Order;
+    List<PaymentRecord> payments = ViewData["Payments"] as List<PaymentRecord> ?? new List<PaymentRecord>();
+    Dictionary<string, string> fields = ViewData["PayPalFields"] as Dictionary<string, string> ?? new Dictionary<string, string>();
+    string paypalUrl = ViewData["PayPalUrl"] as string ?? AppConfig.PayPalCheckoutUrl;
+    bool confirmed = order != null && (order.Status == (int)OrderStatus.PaymentVerified ||
+                     order.Status == (int)OrderStatus.Shipped || order.Status == (int)OrderStatus.Completed);
+}
+<h1>Pay with PayPal</h1>
+@if (order == null)
+{
+    <p class="error">Order information is unavailable.</p>
+    <p><a href="@Url.Action("Track", "Order")">Track your order</a></p>
+    return;
+}
+
+<div class="order-summary">
+    <p><strong>Order No:</strong> @order.OrderNo</p>
+    <p><strong>Amount to pay (USD):</strong> $@order.TotalAmount.ToString("0.00")</p>
+    @if (CurrencyHelper.CurrentCode != "USD")
+    {
+        <p class="muted">Approx. @CurrencyHelper.Format(order.TotalAmount) (@CurrencyHelper.CurrencyNote) — PayPal charges the USD amount above.</p>
+    }
+    @if (!string.IsNullOrEmpty(order.ShippingMethod))
+    {
+        <p><strong>Shipping:</strong> @order.ShippingMethod</p>
+    }
+    <p><strong>Order status:</strong> @order.StatusText</p>
+</div>
+
+@Html.Partial("_OrderTimeline", order)
+
+@if (confirmed)
+{
+    <div class="message">
+        <strong>Payment confirmed.</strong> Thank you! We are preparing your order.
+        <a href="@Url.Action("Success", "Order", new { orderNo = order.OrderNo, token = ViewData["OrderToken"] })">View order confirmation &rarr;</a>
+    </div>
+}
+else
+{
+    <div class="paypal-box">
+        <h2>Complete your payment securely on PayPal</h2>
+        <p>You will be redirected to PayPal to pay <strong>$@order.TotalAmount.ToString("0.00") USD</strong>.
+           Once PayPal confirms the payment, your order is automatically verified and any referral commission is credited.</p>
+        <form action="@paypalUrl" method="post" id="paypalForm">
+            @foreach (KeyValuePair<string, string> field in fields)
+            {
+                <input type="hidden" name="@field.Key" value="@field.Value" />
+            }
+            <p><button type="submit" class="btn primary paypal-btn">Pay $@order.TotalAmount.ToString("0.00") with PayPal</button></p>
+        </form>
+        <p class="muted">PayPal buyer protection &middot; Encrypted checkout &middot; All orders settled in USD</p>
+    </div>
+
+    if (payments.Count > 0)
+    {
+        <table class="cart-table">
+            <thead><tr><th>Transaction ID</th><th>Payer</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead>
+            <tbody>
+                @foreach (PaymentRecord record in payments)
+                {
+                    <tr>
+                        <td>@(record.IsPayPal ? record.TransactionId : record.Mtcn)</td>
+                        <td>@(record.IsPayPal ? record.PayerEmail : record.SenderName)</td>
+                        <td>@(record.Amount.HasValue ? "$" + record.Amount.Value.ToString("0.00") : "-")</td>
+                        <td>@(record.IsVerified ? "Verified" : "Pending verification")</td>
+                        <td>@record.CreatedOn.ToString("yyyy-MM-dd HH:mm")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+
+    <p><a href="@Url.Action("Track", "Order")">Track order</a> &middot;
+       <a href="@Url.Action("PayPalCancel", "Order", new { orderNo = order.OrderNo, ot = ViewData["OrderToken"] })">Payment problem?</a></p>
+}

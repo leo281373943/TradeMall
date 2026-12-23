@@ -14,7 +14,7 @@
     decimal discount = applied == null ? 0 : applied.CalculateDiscount(total);
     string currencyNote = CurrencyHelper.CurrentCode != "USD"
         ? "<p class=\"muted\" style=\"margin-top:12px;\">Prices shown in " + CurrencyHelper.CurrentCode
-          + " (" + CurrencyHelper.CurrencyNote + "). All orders are settled in USD via Western Union.</p>"
+          + " (" + CurrencyHelper.CurrencyNote + "). All orders are settled in USD via PayPal or Western Union.</p>"
         : "";
 }
 <h1>Shopping Cart</h1>

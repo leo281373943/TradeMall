@@ -31,6 +31,8 @@ namespace TradeMall.Model
         public DateTime GeneratedOn { get; set; }
         public DateTime? ConfirmedOn { get; set; }
         public DateTime? SettledOn { get; set; }
+        /// <summary>预计到账时间 = 订单完成时间 + 佣金到账等待天数；满期且订单仍为已完成时激活为可提现</summary>
+        public DateTime? AvailableOn { get; set; }
 
         public string OrderNo { get; set; }
         public string DistributorCode { get; set; }

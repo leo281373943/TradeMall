@@ -6,7 +6,7 @@
     List<string> specLabels = ViewData["SpecLabels"] as List<string> ?? new List<string>();
     Dictionary<int, ReviewSummary> reviews = ViewData["Reviews"] as Dictionary<int, ReviewSummary> ?? new Dictionary<int, ReviewSummary>();
     string currencyNote = CurrencyHelper.CurrentCode != "USD"
-        ? "<p class=\"muted\">" + CurrencyHelper.CurrencyNote + " (reference rate). All orders are settled in USD via Western Union.</p>"
+        ? "<p class=\"muted\">" + CurrencyHelper.CurrencyNote + " (reference rate). All orders are settled in USD via PayPal or Western Union.</p>"
         : "";
 }
 <h1>Compare Products</h1>

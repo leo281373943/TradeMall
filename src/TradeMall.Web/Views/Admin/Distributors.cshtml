@@ -17,7 +17,7 @@
 </p>
 
 <table class="admin-table">
-    <thead><tr><th>推广码</th><th>客户</th><th>等级</th><th>状态</th><th>销售额</th><th>订单</th><th>佣金</th><th>操作</th></tr></thead>
+    <thead><tr><th>推广码</th><th>客户</th><th>等级</th><th>状态</th><th>销售额</th><th>订单</th><th>可提现佣金</th><th>未可用佣金</th><th>PayPal 收款账号</th><th>操作</th></tr></thead>
     <tbody>
         @foreach (Distributor d in list)
         {
@@ -28,7 +28,9 @@
                 <td>@d.StatusText</td>
                 <td>@d.TotalSales.ToString("0.00") 美元</td>
                 <td>@d.TotalOrders</td>
-                <td>@d.TotalCommission.ToString("0.00") 美元</td>
+                <td><strong>@d.WithdrawableCommission.ToString("0.00") 美元</strong></td>
+                <td>@d.UnavailableCommission.ToString("0.00") 美元</td>
+                <td>@(string.IsNullOrEmpty(d.PayPalAccount) ? "未设置" : d.PayPalAccount)</td>
                 <td>
                     @if (d.Status == (int)DistributorStatus.Applied)
                     {

@@ -1,0 +1,126 @@
+﻿@using System
+@using System.Collections.Generic
+@using TradeMall.Model
+@{
+    List<DistributorLevel> levels = ViewData["Levels"] as List<DistributorLevel> ?? new List<DistributorLevel>();
+    decimal minWithdraw = Convert.ToDecimal(ViewData["MinWithdraw"]);
+    int cookieDays = Convert.ToInt32(ViewData["ReferralCookieDays"]);
+    int holdDays = Convert.ToInt32(ViewData["CommissionHoldDays"]);
+    string applyUrl = Url.Action("Apply", "Distributor");
+    string loginUrl = Url.Action("Login", "Distributor");
+}
+<section class="aff-hero">
+    <div class="aff-hero-inner">
+        <span class="aff-eyebrow">TRADEMALL AFFILIATE PROGRAM</span>
+        <h1>Turn Your Network Into Recurring Income</h1>
+        <p>Share your personal referral link with buyers and resellers. Every time someone orders through your link and completes payment, you earn a commission on the order total — automatically tracked, transparently reported, and paid out directly to your PayPal account.</p>
+        <div class="aff-hero-actions">
+            <a class="btn aff-cta" href="@applyUrl">Apply Now — It's Free <span aria-hidden="true">&rarr;</span></a>
+            <a class="btn aff-ghost" href="@loginUrl">Distributor Sign In</a>
+        </div>
+        <div class="aff-hero-stats">
+            <div><strong>5%–10%</strong><span>Tiered commission rate</span></div>
+            <div><strong>@cookieDays Days</strong><span>Referral cookie window</span></div>
+            <div><strong>@holdDays Days</strong><span>After order completion to credit</span></div>
+            <div><strong>$@minWithdraw.ToString("0.00")</strong><span>Fixed payout per request</span></div>
+            <div><strong>0 Cost</strong><span>No fees, no inventory</span></div>
+        </div>
+    </div>
+</section>
+
+<section class="aff-section">
+    <div class="aff-section-head"><h2>How It Works</h2><p>Three simple steps to your first commission</p></div>
+    <div class="aff-steps">
+        <div class="aff-step">
+            <div class="aff-step-num">1</div>
+            <h3>Apply &amp; Get Your Link</h3>
+            <p>Sign up in under a minute. Once approved, your dashboard gives you a unique referral link and code such as <code>/ref/TM001</code>.</p>
+        </div>
+        <div class="aff-step">
+            <div class="aff-step-num">2</div>
+            <h3>Share &amp; Refer Buyers</h3>
+            <p>Post your link on your website, social media, or send it to friends and B2B buyers. The @cookieDays-day cookie keeps the referral attributed to you.</p>
+        </div>
+        <div class="aff-step">
+            <div class="aff-step-num">3</div>
+            <h3>Earn &amp; Withdraw</h3>
+            <p>Once payment is confirmed, the commission is recorded as unavailable. It becomes withdrawable @holdDays days after the order is marked completed. Set your PayPal receiving account and request a fixed $@minWithdraw.ToString("0.00") payout once per calendar month.</p>
+        </div>
+    </div>
+</section>
+
+@if (levels.Count > 0)
+{
+    <section class="aff-section">
+        <div class="aff-section-head"><h2>Commission Tiers</h2><p>The more you grow, the higher your rate — level up automatically</p></div>
+        <div class="aff-table-wrap">
+            <table class="aff-table">
+                <thead>
+                    <tr><th>Level</th><th>Commission Rate</th><th>Qualification</th><th>Benefits</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (DistributorLevel level in levels)
+                    {
+                        string rateText = (level.CommissionRate * 100).ToString("0.#") + "%";
+                        <tr>
+                            <td><strong>@level.Name</strong></td>
+                            <td><span class="aff-rate">@rateText</span></td>
+                            <td>
+                                @if (level.MinOrders > 0 || level.MinSalesAmount > 0)
+                                {
+                                    <span>@level.MinOrders+ completed orders &amp; $@level.MinSalesAmount.ToString("0.00")+ sales</span>
+                                }
+                                else
+                                {
+                                    <span>Open to everyone</span>
+                                }
+                            </td>
+                            <td>@(string.IsNullOrEmpty(level.Description) ? "-" : level.Description)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <p class="muted">Specific products and categories may carry higher promotional rates; your dashboard always shows the exact rate applied to each order.</p>
+    </section>
+}
+
+<section class="aff-section">
+    <div class="aff-section-head"><h2>Earning Example</h2><p>What a modest referral volume can look like</p></div>
+    <div class="aff-example">
+        <div class="aff-example-row"><span>10 referred orders / month</span><strong>× $300 average order</strong><span>= $3,000 monthly sales</span></div>
+        <div class="aff-example-row"><span>At 5% starter rate</span><strong class="aff-rate">$150 / month</strong><span>= $1,800 / year</span></div>
+        <div class="aff-example-row"><span>At 10% Gold rate</span><strong class="aff-rate">$300 / month</strong><span>= $3,600 / year</span></div>
+        <p class="muted">Illustration only. Actual earnings depend on order volume, product mix and applicable commission rules.</p>
+    </div>
+</section>
+
+<section class="aff-section">
+    <div class="aff-section-head"><h2>Why Partner With TradeMall</h2></div>
+    <div class="aff-perks">
+        <div class="aff-perk"><div class="aff-perk-icon">&percnt;</div><div><strong>Up to 10% Commission</strong><p>Competitive tiers that grow with your performance, with no cap on what you can earn.</p></div></div>
+        <div class="aff-perk"><div class="aff-perk-icon">&#9733;</div><div><strong>Factory-Direct Prices</strong><p>Competitive wholesale pricing makes it easy for your referrals to convert and reorder.</p></div></div>
+        <div class="aff-perk"><div class="aff-perk-icon">&#128200;</div><div><strong>Real-Time Dashboard</strong><p>Track clicks, referred customers, order status, commissions and payouts in one place.</p></div></div>
+        <div class="aff-perk"><div class="aff-perk-icon">&#128176;</div><div><strong>PayPal Payouts</strong><p>Request a fixed $@minWithdraw.ToString("0.00") withdrawal once per month; we send funds offline via PayPal to your account.</p></div></div>
+        <div class="aff-perk"><div class="aff-perk-icon">&#128274;</div><div><strong>Transparent &amp; Reliable</strong><p>Commission is computed on confirmed payments and every order is traceable in your center.</p></div></div>
+        <div class="aff-perk"><div class="aff-perk-icon">&#128295;</div><div><strong>No Cost to Join</strong><p>No membership fee, no inventory, no minimum sales requirement to get started.</p></div></div>
+    </div>
+</section>
+
+<section class="aff-section">
+    <div class="aff-section-head"><h2>Frequently Asked Questions</h2></div>
+    <div class="aff-faq">
+        <div class="faq-item"><h3>Does it cost anything to become a distributor?</h3><p>No. Joining the affiliate program is completely free, and there is no inventory or monthly quota.</p></div>
+        <div class="faq-item"><h3>When is my commission credited?</h3><p>After a referred order's payment is confirmed (PayPal automatic verification or Western Union verification), the commission is recorded as <strong>Inactive / Pending</strong> and shown in your distributor center, but is not yet withdrawable. It is credited to your available balance automatically <strong>@holdDays days after the order is completed</strong>, provided the order remains completed. If the order is cancelled or never reaches completed status, the commission is voided.</p></div>
+        <div class="faq-item"><h3>How long does a referral last?</h3><p>A referral cookie stays active for @cookieDays days. Registered customers remain bound to their referring distributor for future orders.</p></div>
+        <div class="faq-item"><h3>How do I get paid?</h3><p>Set your PayPal receiving email in the distributor center, then submit a withdrawal request once your withdrawable balance reaches $@minWithdraw.ToString("0.00"). Requests are a fixed $@minWithdraw.ToString("0.00") and limited to one per calendar month. After our admin approves your request, we send the funds offline via PayPal to your account; once the transfer is confirmed, the request is automatically marked Completed.</p></div>
+    </div>
+</section>
+
+<section class="aff-cta-band">
+    <div>
+        <h2>Ready to Start Earning?</h2>
+        <p>Join thousands of partners growing with factory-direct wholesale.</p>
+    </div>
+    <a class="btn aff-cta" href="@applyUrl">Become a Distributor <span aria-hidden="true">&rarr;</span></a>
+</section>

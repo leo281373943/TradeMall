@@ -1,0 +1,15 @@
+﻿@using TradeMall.Model
+@{
+    Order order = ViewData["Order"] as Order;
+}
+<h1>PayPal Payment Cancelled</h1>
+@if (order == null)
+{
+    <p class="error">Order information is unavailable.</p>
+    <p><a href="@Url.Action("Track", "Order")">Track your order</a></p>
+    return;
+}
+<p>Your PayPal payment for order <strong>@order.OrderNo</strong> was cancelled. No charge has been made.</p>
+<p>You can return to the payment page and try again:</p>
+<p><a class="btn primary" href="@Url.RouteUrl("OrderPayment", new { orderNo = order.OrderNo, token = ViewData["OrderToken"] ?? "" })">Back to Payment</a>
+   <a class="btn" href="@Url.Action("Track", "Order")">Track Order</a></p>

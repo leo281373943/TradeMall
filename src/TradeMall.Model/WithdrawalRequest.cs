@@ -5,9 +5,10 @@ namespace TradeMall.Model
     /// <summary>提现申请状态</summary>
     public enum WithdrawalStatus
     {
-        Pending = 0,
-        Paid = 1,
-        Rejected = 2
+        Pending = 0,   // 待审核
+        Paid = 1,      // 已完成（管理员线下 PayPal 打款后系统自动转为已完成）
+        Rejected = 2,  // 已拒绝
+        Approved = 3   // 审核通过·待打款（管理员审核通过，等待线下 PayPal 打款）
     }
 
     /// <summary>
@@ -26,6 +27,8 @@ namespace TradeMall.Model
         public string ReviewedBy { get; set; }
         public DateTime? ReviewedOn { get; set; }
         public string ReviewRemark { get; set; }
+        public DateTime? PaidOn { get; set; }
+        public string PaidBy { get; set; }
         public DateTime CreatedOn { get; set; }
 
         public string DistributorCode { get; set; }
@@ -38,7 +41,8 @@ namespace TradeMall.Model
                 switch (Status)
                 {
                     case (int)WithdrawalStatus.Pending: return "待审核";
-                    case (int)WithdrawalStatus.Paid: return "已打款";
+                    case (int)WithdrawalStatus.Approved: return "审核通过·待打款";
+                    case (int)WithdrawalStatus.Paid: return "已完成";
                     case (int)WithdrawalStatus.Rejected: return "已拒绝";
                     default: return "未知";
                 }

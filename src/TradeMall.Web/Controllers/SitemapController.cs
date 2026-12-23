@@ -35,7 +35,7 @@ namespace TradeMall.Web.Controllers
             string[] infoPages = new string[]
             {
                 "/Product/Deals", "/Home/About", "/Home/Contact", "/Home/Faq",
-                "/Home/Shipping", "/Home/Returns", "/Distributor/Apply"
+                "/Home/Shipping", "/Home/Returns", "/Distributor/Program", "/Distributor/Apply"
             };
             foreach (string page in infoPages)
             {

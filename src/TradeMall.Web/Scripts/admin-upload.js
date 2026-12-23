@@ -91,6 +91,69 @@
     }
     UP.upload = upload;
 
+    function addClass(n, cls) {
+        if (n.className.indexOf(cls) < 0) n.className = (n.className ? n.className + ' ' : '') + cls;
+    }
+    function removeClass(n, cls) {
+        n.className = n.className.replace(new RegExp('(^|\\s)' + cls + '(\\s|$)', 'g'), ' ')
+            .replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+    }
+
+    function isFileDrag(e) {
+        var dt = e.dataTransfer;
+        if (!dt || !dt.types) return false;
+        for (var i = 0; i < dt.types.length; i++) {
+            if (dt.types[i] === 'Files' || dt.types[i] === 'application/x-moz-file') return true;
+        }
+        return false;
+    }
+
+    function droppedImages(e) {
+        var dt = e.dataTransfer;
+        var out = [];
+        if (!dt || !dt.files) return out;
+        for (var i = 0; i < dt.files.length; i++) {
+            var f = dt.files[i];
+            if (!f.type || /^image\//i.test(f.type) || /\.(jpe?g|png|gif)$/i.test(f.name || '')) out.push(f);
+        }
+        return out;
+    }
+
+    /* 拖拽直传：拖入图片即调用 upload，无需先点选择文件 */
+    function attachDropZone(target, category, onFiles) {
+        if (!target || !target.addEventListener) return;
+        addClass(target, 'au-dropzone');
+        var depth = 0;
+        target.addEventListener('dragenter', function (e) {
+            if (!isFileDrag(e)) return;
+            e.preventDefault();
+            depth++;
+            addClass(target, 'au-drop-active');
+        });
+        target.addEventListener('dragover', function (e) {
+            if (!isFileDrag(e)) return;
+            e.preventDefault();
+            try { e.dataTransfer.dropEffect = 'copy'; } catch (err) {}
+        });
+        target.addEventListener('dragleave', function (e) {
+            if (!isFileDrag(e)) return;
+            depth--;
+            if (depth <= 0) { depth = 0; removeClass(target, 'au-drop-active'); }
+        });
+        target.addEventListener('drop', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            depth = 0;
+            removeClass(target, 'au-drop-active');
+            var files = droppedImages(e);
+            if (!files.length) {
+                status('请拖入 JPG、PNG 或 GIF 图片文件', true);
+                return;
+            }
+            upload(files, category, function (list, message) { if (onFiles) onFiles(list, message); });
+        });
+    }
+
     /* 单图上传（主图、轮播图等） */
     UP.bindSingle = function (opts) {
         var input = document.getElementById(opts.inputId);
@@ -112,7 +175,7 @@
                 del.onclick = function () { input.value = ''; renderPreview(''); };
                 preview.appendChild(del);
             } else {
-                preview.appendChild(el('span', 'au-empty', '暂无图片'));
+                preview.appendChild(el('span', 'au-empty', '暂无图片，可点击上传或将图片拖到此处'));
             }
         }
 
@@ -133,12 +196,19 @@
         };
         bar.appendChild(btnUpload);
         bar.appendChild(btnPick);
+        bar.appendChild(el('span', 'au-drop-hint', '也可将图片直接拖入下方区域'));
         input.parentNode.insertBefore(bar, input.nextSibling);
 
-        if (preview) {
-            input.parentNode.insertBefore(preview, bar.nextSibling);
-            renderPreview(input.value);
+        if (!preview) {
+            preview = el('div', 'au-preview');
+            preview.id = 'auPreview_' + opts.inputId;
         }
+        input.parentNode.insertBefore(preview, bar.nextSibling);
+        renderPreview(input.value);
+        attachDropZone(preview, category, function (list) {
+            input.value = list[0].url;
+            renderPreview(list[0].url);
+        });
         input.oninput = function () { renderPreview(input.value); };
     };
 
@@ -164,7 +234,7 @@
             preview.innerHTML = '';
             var urls = readUrls();
             if (!urls.length) {
-                preview.appendChild(el('span', 'au-empty', '暂无展示图片，可上传或从素材库选择'));
+                preview.appendChild(el('span', 'au-empty', '暂无展示图片，可点击上传或将多张图片拖到此处'));
                 return;
             }
             for (var i = 0; i < urls.length; i++) {
@@ -228,11 +298,21 @@
         };
         bar.appendChild(btnUpload);
         bar.appendChild(btnPick);
+        bar.appendChild(el('span', 'au-drop-hint', '也可将多张图片直接拖入下方区域'));
         ta.parentNode.insertBefore(bar, ta.nextSibling);
-        if (preview) {
-            ta.parentNode.insertBefore(preview, bar.nextSibling);
-            render();
+        if (!preview) {
+            preview = el('div', 'au-gallery');
+            preview.id = 'auGallery_' + opts.textareaId;
         }
+        ta.parentNode.insertBefore(preview, bar.nextSibling);
+        render();
+        attachDropZone(preview, category, function (list) {
+            var urls = readUrls();
+            for (var k = 0; k < list.length; k++) {
+                if (urls.indexOf(list[k].url) < 0) urls.push(list[k].url);
+            }
+            writeUrls(urls);
+        });
         ta.oninput = render;
     };
 

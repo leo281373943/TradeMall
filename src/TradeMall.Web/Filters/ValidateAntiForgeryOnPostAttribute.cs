@@ -16,6 +16,15 @@ namespace TradeMall.Web.Filters
             if (filterContext == null) throw new ArgumentNullException("filterContext");
             if (string.Equals(filterContext.HttpContext.Request.HttpMethod, "POST", StringComparison.OrdinalIgnoreCase))
             {
+                // PayPal IPN 由 PayPal 服务器发起，无法携带本站 CSRF 令牌；
+                // 该端点改用回传 PayPal 验签 + 商户/金额/币种/交易号校验防护
+                string controller = filterContext.RouteData.Values["controller"] as string;
+                string action = filterContext.RouteData.Values["action"] as string;
+                if (string.Equals(controller, "Order", StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(action, "PayPalIpn", StringComparison.OrdinalIgnoreCase))
+                {
+                    return;
+                }
                 AntiForgery.Validate();
             }
         }

@@ -67,8 +67,8 @@
     @if (AdminPermissions.Has(perms, "payments"))
     {
         <a class="quick-card" href="@Url.Action("Payments", "Admin")">
-            <strong>西联汇款核验</strong>
-            <span>审核客户提交的西联汇款单号</span>
+            <strong>支付核验</strong>
+            <span>审核西联汇款单号与查看 PayPal 自动入账</span>
             @if (pendingPayments > 0)
             {
                 <em class="count-badge">@pendingPayments</em>

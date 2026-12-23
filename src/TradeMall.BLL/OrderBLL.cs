@@ -21,7 +21,7 @@ namespace TradeMall.BLL
         private readonly MemberBLL _memberBll = new MemberBLL();
 
         /// <summary>
-        /// 创建订单：把购物车条目转成订单明细，状态为“待付款”，支付方式为西联汇款
+        /// 创建订单：把购物车条目转成订单明细，状态为“待付款”，支付方式为 PayPal 或西联汇款
         /// </summary>
         public int PlaceOrder(Order order)
         {
@@ -58,7 +58,9 @@ namespace TradeMall.BLL
             order.TotalAmount = decimal.Round(order.SubtotalAmount - order.DiscountAmount + order.ShippingFee, 2);
             order.OrderNo = StringHelper.GenerateOrderNo();
             order.Status = (int)OrderStatus.PendingPayment;
-            order.PaymentMethod = "WesternUnion";
+            order.PaymentMethod = PayPalHelper.IsValidMethod(order.PaymentMethod)
+                ? PayPalHelper.NormalizeMethod(order.PaymentMethod)
+                : PayPalHelper.MethodWesternUnion;
 
             // 识别客户：注册客户直接复用，游客订单按邮箱自动建档，保证推荐关系与佣金可归属
             Customer customer = _customerBll.EnsureForOrder(order.Email, order.CustomerName, order.Phone, order.Country);
@@ -94,9 +96,21 @@ namespace TradeMall.BLL
 
         public List<Order> GetPaged(int pageIndex, int pageSize, out int totalCount)
         {
+            return GetPaged(pageIndex, pageSize, out totalCount, -1, "");
+        }
+
+        public List<Order> GetPaged(int pageIndex, int pageSize, out int totalCount, int status, string keyword)
+        {
             if (pageIndex < 1) pageIndex = 1;
             if (pageSize < 1) pageSize = 20;
-            return _dal.GetPaged(pageIndex, pageSize, out totalCount);
+            if (status < -1 || status > 5) status = -1;
+            return _dal.GetPaged(pageIndex, pageSize, out totalCount, status, keyword);
+        }
+
+        public List<Order> GetForExport(int status, string keyword)
+        {
+            if (status < -1 || status > 5) status = -1;
+            return _dal.GetForExport(status, keyword);
         }
 
         /// <summary>客户中心：按客户 Id 与邮箱合并查询订单（兼容游客订单）</summary>
@@ -162,7 +176,8 @@ namespace TradeMall.BLL
 
             if (status == (int)OrderStatus.Cancelled)
             {
-                _commissionBll.VoidForOrder(orderId, "订单取消，佣金作废");
+                // 订单最终未达已完成状态：作废佣金（已到账的扣回）、扣回积分
+                _commissionBll.VoidForOrder(orderId, "订单未达完成状态，佣金作废");
                 _memberBll.VoidPointsForOrder(orderId);
             }
             else
@@ -170,8 +185,14 @@ namespace TradeMall.BLL
                 int onStatus = new SettingDAL().GetInt("CommissionOnStatus", (int)OrderStatus.PaymentVerified);
                 if (status >= onStatus)
                 {
+                    // 付款确认后生成「未生效」佣金，计入分销业绩；订单完成后满等待期才到账
                     _commissionBll.GenerateForOrder(orderId);
                     _memberBll.EarnPointsForOrder(orderId);
+                }
+                if (status == (int)OrderStatus.Completed)
+                {
+                    // 记录完成时间并写入预计到账时间（完成 + CommissionHoldDays 天）
+                    _commissionBll.MarkOrderCompleted(orderId);
                 }
             }
         }

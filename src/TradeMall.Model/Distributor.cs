@@ -28,6 +28,8 @@ namespace TradeMall.Model
         public int TotalOrders { get; set; }
         public decimal TotalCommission { get; set; }
         public decimal WithdrawnCommission { get; set; }
+        /// <summary>分销商设置的收款 PayPal 账号</summary>
+        public string PayPalAccount { get; set; }
         public DateTime AppliedOn { get; set; }
         public DateTime? ApprovedOn { get; set; }
         public string ApprovedBy { get; set; }
@@ -39,7 +41,23 @@ namespace TradeMall.Model
         /// <summary>关联等级名称</summary>
         public string LevelName { get; set; }
 
-        /// <summary>可用佣金 = 累计佣金 - 已提现</summary>
+        /// <summary>在途提现占用（待审核 + 审核通过待打款）</summary>
+        public decimal LockedWithdrawal { get; set; }
+
+        /// <summary>未可用佣金 = 未生效佣金合计（订单完成未满等待期 / 付款确认后未完成）</summary>
+        public decimal UnavailableCommission { get; set; }
+
+        /// <summary>可提现佣金 = 已到账佣金 - 已打款 - 在途占用（不小于 0）</summary>
+        public decimal WithdrawableCommission
+        {
+            get
+            {
+                decimal value = TotalCommission - WithdrawnCommission - LockedWithdrawal;
+                return value > 0 ? value : 0;
+            }
+        }
+
+        /// <summary>可用佣金 = 累计佣金 - 已提现（兼容旧视图）</summary>
         public decimal AvailableCommission
         {
             get { return TotalCommission - WithdrawnCommission; }

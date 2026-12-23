@@ -50,11 +50,21 @@ namespace TradeMall.Model
 
         public int Status { get; set; }
         public string PaymentMethod { get; set; }
+        public bool IsPayPal
+        {
+            get { return string.Equals(PaymentMethod, "PayPal", StringComparison.OrdinalIgnoreCase); }
+        }
+        public string PaymentMethodLabel
+        {
+            get { return IsPayPal ? "PayPal" : "Western Union"; }
+        }
         public string Mtcn { get; set; }
         public string SenderName { get; set; }
         public string Notes { get; set; }
         public DateTime CreatedOn { get; set; }
         public DateTime? UpdatedOn { get; set; }
+        /// <summary>订单进入"已完成"状态的时间，用于计算佣金到账等待期</summary>
+        public DateTime? CompletedOn { get; set; }
 
         public List<OrderItem> Items { get; set; }
 

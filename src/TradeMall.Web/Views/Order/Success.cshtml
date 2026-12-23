@@ -15,7 +15,7 @@
     <tr><th>Email</th><td>@order.Email</td></tr>
     <tr><th>Country</th><td>@order.Country</td></tr>
     <tr><th>Total</th><td>@CurrencyHelper.Format(order.TotalAmount)@usdNote</td></tr>
-    <tr><th>Payment</th><td>Western Union</td></tr>
+    <tr><th>Payment</th><td>@order.PaymentMethodLabel</td></tr>
     <tr><th>Status</th><td>@order.StatusText</td></tr>
     @if (order.ReferrerDistributorId.HasValue)
     {
@@ -23,17 +23,35 @@
     }
 </table>
 
-@if (payments.Count > 0)
+@if (order.IsPayPal)
 {
-    <p>We have received your MTCN <strong>@payments[0].Mtcn</strong> and will verify the transfer shortly.</p>
+    if (payments.Count > 0 && payments[0].IsVerified)
+    {
+        <p>Your PayPal payment (<strong>@payments[0].TransactionId</strong>) has been confirmed. Thank you!</p>
+    }
+    else
+    {
+        <p>
+            <a class="btn primary" href="@Url.RouteUrl("OrderPayment", new { orderNo = order.OrderNo, token = ViewData["OrderToken"] })">
+                Complete PayPal Payment
+            </a>
+        </p>
+    }
 }
 else
 {
-    <p>
-        <a class="btn primary" href="@Url.RouteUrl("OrderPayment", new { orderNo = order.OrderNo, token = ViewData["OrderToken"] })">
-            Continue to Western Union Payment
-        </a>
-    </p>
+    if (payments.Count > 0)
+    {
+        <p>We have received your MTCN <strong>@payments[0].Mtcn</strong> and will verify the transfer shortly.</p>
+    }
+    else
+    {
+        <p>
+            <a class="btn primary" href="@Url.RouteUrl("OrderPayment", new { orderNo = order.OrderNo, token = ViewData["OrderToken"] })">
+                Continue to Western Union Payment
+            </a>
+        </p>
+    }
 }
 
 <p><a href="@Url.Action("Track", "Order")">Track this order</a> &middot;

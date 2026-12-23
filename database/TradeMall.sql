@@ -1,4 +1,4 @@
-/*=============================================================
+﻿/*=============================================================
  TradeMall 外贸商城数据库脚本
  目标服务器: Microsoft SQL Server 2008 R2
  说明: 创建数据库、表、索引、约束与示例数据
@@ -120,6 +120,7 @@ CREATE TABLE dbo.Orders
     Notes         NVARCHAR(MAX) NULL,
     CreatedOn     DATETIME NOT NULL DEFAULT(GETDATE()),
     UpdatedOn     DATETIME NULL,
+    CompletedOn   DATETIME NULL,
     CONSTRAINT PK_Orders PRIMARY KEY CLUSTERED (Id),
     CONSTRAINT UQ_Orders_OrderNo UNIQUE (OrderNo)
 );
@@ -147,19 +148,32 @@ IF OBJECT_ID(N'dbo.PaymentRecords', N'U') IS NOT NULL DROP TABLE dbo.PaymentReco
 GO
 CREATE TABLE dbo.PaymentRecords
 (
-    Id          INT IDENTITY(1,1) NOT NULL,
-    OrderId     INT NOT NULL,
-    Mtcn        NVARCHAR(50) NOT NULL,
-    SenderName  NVARCHAR(100) NOT NULL,
-    Amount      DECIMAL(18,2) NULL,
-    SentDate    DATETIME NULL,
-    IsVerified  BIT NOT NULL DEFAULT(0),
-    VerifiedOn  DATETIME NULL,
-    Notes       NVARCHAR(MAX) NULL,
-    CreatedOn   DATETIME NOT NULL DEFAULT(GETDATE()),
+    Id            INT IDENTITY(1,1) NOT NULL,
+    OrderId       INT NOT NULL,
+    PaymentMethod NVARCHAR(30) NOT NULL DEFAULT(N'WesternUnion'),
+    Mtcn          NVARCHAR(50) NULL,
+    SenderName    NVARCHAR(100) NULL,
+    Amount        DECIMAL(18,2) NULL,
+    SentDate      DATETIME NULL,
+    /* PayPal 标准支付字段 */
+    TransactionId NVARCHAR(100) NULL,
+    PayerEmail    NVARCHAR(200) NULL,
+    PaymentStatus NVARCHAR(40) NULL,
+    CurrencyCode  NVARCHAR(10) NULL,
+    IsVerified    BIT NOT NULL DEFAULT(0),
+    VerifiedOn    DATETIME NULL,
+    VerifiedBy    NVARCHAR(100) NULL,
+    Notes         NVARCHAR(MAX) NULL,
+    CreatedOn     DATETIME NOT NULL DEFAULT(GETDATE()),
     CONSTRAINT PK_PaymentRecords PRIMARY KEY CLUSTERED (Id),
     CONSTRAINT FK_PaymentRecords_Orders FOREIGN KEY (OrderId) REFERENCES dbo.Orders(Id) ON DELETE CASCADE
 );
+GO
+CREATE UNIQUE INDEX UQ_PaymentRecords_TransactionId ON dbo.PaymentRecords (TransactionId) WHERE TransactionId IS NOT NULL;
+GO
+CREATE UNIQUE NONCLUSTERED INDEX UX_PaymentRecords_Mtcn ON dbo.PaymentRecords (Mtcn) WHERE Mtcn IS NOT NULL AND Mtcn <> N'';
+GO
+CREATE INDEX IX_PaymentRecords_Method ON dbo.PaymentRecords (PaymentMethod, IsVerified, CreatedOn DESC);
 GO
 
 /*-------------------- 管理员角色表 --------------------*/
@@ -274,6 +288,7 @@ CREATE TABLE dbo.Distributors
     TotalOrders    INT NOT NULL DEFAULT(0),
     TotalCommission DECIMAL(18,2) NOT NULL DEFAULT(0),
     WithdrawnCommission DECIMAL(18,2) NOT NULL DEFAULT(0),
+    PayPalAccount  NVARCHAR(200) NULL,
     AppliedOn      DATETIME NOT NULL DEFAULT(GETDATE()),
     ApprovedOn     DATETIME NULL,
     ApprovedBy     NVARCHAR(50) NULL,
@@ -332,7 +347,8 @@ CREATE TABLE dbo.Referrals
 GO
 
 /*-------------------- 佣金记录 --------------------*/
-/* Status: 0=未生效 1=待提现 2=已作废 3=已结算
+/* Status: 0=未生效（付款确认后生成，不可提现） 1=待提现（订单完成满等待期后到账） 2=已作废（订单未达完成状态） 3=已结算
+   AvailableOn = 订单完成时间 + CommissionHoldDays（默认 10 天）；满期且订单仍为已完成时激活到账
    OrderId 唯一约束保证每个订单只生成一条佣金（幂等） */
 IF OBJECT_ID(N'dbo.CommissionRecords', N'U') IS NOT NULL DROP TABLE dbo.CommissionRecords;
 GO
@@ -352,6 +368,7 @@ CREATE TABLE dbo.CommissionRecords
     GeneratedOn    DATETIME NOT NULL DEFAULT(GETDATE()),
     ConfirmedOn    DATETIME NULL,
     SettledOn      DATETIME NULL,
+    AvailableOn    DATETIME NULL,
     CONSTRAINT PK_CommissionRecords PRIMARY KEY CLUSTERED (Id),
     CONSTRAINT UQ_CommissionRecords_Order UNIQUE (OrderId),
     CONSTRAINT FK_CommissionRecords_Order FOREIGN KEY (OrderId) REFERENCES dbo.Orders(Id),
@@ -360,7 +377,7 @@ CREATE TABLE dbo.CommissionRecords
 GO
 
 /*-------------------- 提现申请 --------------------*/
-/* Status: 0=待审核 1=已打款 2=已拒绝 */
+/* Status: 0=待审核 3=审核通过·待打款(线下 PayPal 打款前) 1=已完成(管理员操作已打款后系统自动转) 2=已拒绝 */
 IF OBJECT_ID(N'dbo.WithdrawalRequests', N'U') IS NOT NULL DROP TABLE dbo.WithdrawalRequests;
 GO
 CREATE TABLE dbo.WithdrawalRequests
@@ -375,6 +392,8 @@ CREATE TABLE dbo.WithdrawalRequests
     ReviewedBy     NVARCHAR(50) NULL,
     ReviewedOn     DATETIME NULL,
     ReviewRemark   NVARCHAR(500) NULL,
+    PaidOn         DATETIME NULL,
+    PaidBy         NVARCHAR(50) NULL,
     CreatedOn      DATETIME NOT NULL DEFAULT(GETDATE()),
     CONSTRAINT PK_WithdrawalRequests PRIMARY KEY CLUSTERED (Id),
     CONSTRAINT FK_WithdrawalRequests_Distributor FOREIGN KEY (DistributorId) REFERENCES dbo.Distributors(Id)
@@ -473,8 +492,11 @@ GO
 /* 系统参数：所有佣金计算与提现门槛均可通过后台修改，无需改代码 */
 INSERT INTO dbo.Settings (SettingKey, SettingValue, Description) VALUES
  (N'DefaultCommissionRate', N'0.05',   N'未命中任何规则时的默认佣金比例（0.05=5%）'),
- (N'MinWithdrawAmount',     N'50',     N'分销商最低提现金额（美元）'),
- (N'CommissionOnStatus',    N'2',      N'订单达到该状态时计佣金：2=确认收款，4=已完成'),
+ (N'MinWithdrawAmount',        N'100',    N'每次提现固定金额（美元，默认 100；可提现金额不足该金额不可申请）'),
+ (N'WithdrawAmountPerRequest', N'100',    N'每次提现固定金额（美元，默认 100；须与 MinWithdrawAmount 一致）'),
+ (N'WithdrawMonthlyLimit',     N'1',      N'每个自然月最多可申请提现次数（默认 1；已拒绝的申请不占用次数）'),
+ (N'CommissionOnStatus',    N'2',      N'订单达到该状态时生成待生效佣金：2=确认收款；佣金须在订单完成满 10 天后到账可提现'),
+ (N'CommissionHoldDays',    N'10',     N'订单完成后佣金到账等待天数（默认 10 天；满期且订单仍为已完成方可提现）'),
  (N'ReferralCookieDays',    N'30',     N'推广码在访客 Session/Cookie 中的有效天数'),
  (N'DistributorCodePrefix', N'TM',     N'分销推广码生成前缀');
 GO

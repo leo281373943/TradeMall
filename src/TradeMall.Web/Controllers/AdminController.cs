@@ -194,13 +194,60 @@ namespace TradeMall.Web.Controllers
             return View();
         }
 
-        public ActionResult Orders(int page = 1)
+        public ActionResult Orders(int page = 1, int status = -1, string keyword = "")
         {
+            if (status < -1 || status > 5) status = -1;
+            keyword = (keyword ?? "").Trim();
             int total;
-            ViewData["Orders"] = _orderBll.GetPaged(page, 20, out total);
+            ViewData["Orders"] = _orderBll.GetPaged(page, 20, out total, status, keyword);
             ViewData["TotalCount"] = total;
             ViewData["PageIndex"] = page;
+            ViewData["StatusFilter"] = status;
+            ViewData["Keyword"] = keyword;
             return View();
+        }
+
+        /// <summary>导出订单对账表（CSV，UTF-8 BOM，Excel 可直接打开）</summary>
+        public ActionResult ExportOrders(int status = -1, string keyword = "")
+        {
+            if (status < -1 || status > 5) status = -1;
+            keyword = (keyword ?? "").Trim();
+            List<Order> orders = _orderBll.GetForExport(status, keyword);
+            System.Text.StringBuilder csv = new System.Text.StringBuilder();
+            csv.AppendLine("订单号,客户,邮箱,电话,国家,金额(USD),小计,折扣,运费,支付方式,汇款单号,状态,下单时间,完成时间");
+            foreach (Order o in orders)
+            {
+                csv.AppendLine(string.Join(",", new string[]
+                {
+                    Csv(o.OrderNo), Csv(o.CustomerName), Csv(o.Email), Csv(o.Phone), Csv(o.Country),
+                    o.TotalAmount.ToString("0.00"), o.SubtotalAmount.ToString("0.00"),
+                    o.DiscountAmount.ToString("0.00"), o.ShippingFee.ToString("0.00"),
+                    Csv(o.PaymentMethodLabel), Csv(o.Mtcn), Csv(o.StatusText),
+                    o.CreatedOn.ToString("yyyy-MM-dd HH:mm:ss"),
+                    o.CompletedOn.HasValue ? o.CompletedOn.Value.ToString("yyyy-MM-dd HH:mm:ss") : ""
+                }));
+            }
+            byte[] bom = new byte[] { 0xEF, 0xBB, 0xBF };
+            byte[] data = System.Text.Encoding.UTF8.GetBytes(csv.ToString());
+            byte[] file = new byte[bom.Length + data.Length];
+            Array.Copy(bom, 0, file, 0, bom.Length);
+            Array.Copy(data, 0, file, bom.Length, data.Length);
+            Admin admin = Session[AdminSessionKey] as Admin;
+            string ip = Request.UserHostAddress ?? "";
+            _auditBll.Write(admin, "订单与支付", "ExportOrders", "GET", "",
+                "导出订单对账表，状态=" + status + "，关键词=" + keyword + "，共 " + orders.Count + " 笔",
+                ip, Request.UserAgent, "成功");
+            return File(file, "text/csv", "orders_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".csv");
+        }
+
+        private static string Csv(string value)
+        {
+            if (string.IsNullOrEmpty(value)) return "";
+            string s = value.Replace("\"", "\"\"");
+            // 防 CSV 公式注入：以 = + - @ 或制表符/回车开头的文本前置单引号，避免 Excel 执行公式
+            if ("=+-@\t\r".IndexOf(s[0]) >= 0) s = "'" + s;
+            if (s.IndexOfAny(new char[] { ',', '"', '\n', '\r' }) >= 0) return "\"" + s + "\"";
+            return s;
         }
 
         /// <summary>
@@ -214,6 +261,54 @@ namespace TradeMall.Web.Controllers
             ViewData["TotalCount"] = total;
             ViewData["PageIndex"] = page;
             return View();
+        }
+
+        /// <summary>支付设置：PayPal 商户收款邮箱与运行环境（后台可配置，即时生效）</summary>
+        public ActionResult PaymentSettings()
+        {
+            TradeMall.DAL.SettingDAL settings = new TradeMall.DAL.SettingDAL();
+            ViewData["PayPalBusiness"] = settings.GetValue("PayPalBusiness", AppConfig.PayPalBusiness);
+            ViewData["PayPalMode"] = settings.GetValue("PayPalMode", AppConfig.PayPalMode);
+            ViewData["MetaTitle"] = "支付设置 - 管理后台";
+            return View();
+        }
+
+        [HttpPost]
+        public ActionResult PaymentSettings(FormCollection form)
+        {
+            TradeMall.DAL.SettingDAL settings = new TradeMall.DAL.SettingDAL();
+            string business = (form["PayPalBusiness"] ?? string.Empty).Trim();
+            string mode = (form["PayPalMode"] ?? string.Empty).Trim().ToLowerInvariant();
+            ViewData["PayPalBusiness"] = business;
+            ViewData["PayPalMode"] = mode;
+
+            string error = null;
+            if (business.Length == 0 || business.Length > 200 ||
+                !System.Text.RegularExpressions.Regex.IsMatch(business,
+                    @"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$"))
+            {
+                error = "请输入有效的 PayPal 商户收款邮箱";
+            }
+            else if (mode != "sandbox" && mode != "live")
+            {
+                error = "PayPal 运行环境只能选择沙箱测试（sandbox）或正式收款（live）";
+            }
+            if (error != null)
+            {
+                ViewData["Error"] = error;
+                ViewData["AuditResult"] = "失败";
+                ViewData["AuditDetail"] = "保存支付设置失败：" + error;
+                ViewData["MetaTitle"] = "支付设置 - 管理后台";
+                return View();
+            }
+
+            settings.SetValue("PayPalBusiness", business,
+                "PayPal 商户收款邮箱（Business 账户，后台支付设置可修改）");
+            settings.SetValue("PayPalMode", mode,
+                "PayPal 运行环境：sandbox=沙箱测试，live=正式收款（后台支付设置可修改）");
+            ViewData["AuditDetail"] = "保存支付设置：PayPal 商户邮箱=" + business + "，运行环境=" + mode;
+            TempData["Message"] = "支付设置已保存，前台 PayPal 收款与异步通知验签将立即按新设置生效。";
+            return RedirectToAction("PaymentSettings");
         }
 
         [HttpPost]
@@ -538,8 +633,28 @@ namespace TradeMall.Web.Controllers
         {
             try
             {
-                _withdrawalBll.Review(id, approve, AdminName, remark);
-                TempData["Message"] = approve ? "提现已打款确认" : "提现申请已拒绝";
+                bool ok = approve ? _withdrawalBll.Approve(id, AdminName, remark)
+                                  : _withdrawalBll.Reject(id, AdminName, remark);
+                TempData[ok ? "Message" : "Error"] = ok
+                    ? (approve ? "审核通过，请通过 PayPal 线下打款至分销商账号后点击「已打款」" : "提现申请已拒绝")
+                    : "申请状态已变化，请刷新后重试";
+            }
+            catch (Exception ex)
+            {
+                TempData["Error"] = ex.Message;
+            }
+            return RedirectToAction("Withdrawals");
+        }
+
+        [HttpPost]
+        public ActionResult MarkWithdrawalPaid(int id, string remark)
+        {
+            try
+            {
+                bool ok = _withdrawalBll.MarkPaid(id, AdminName, remark);
+                TempData[ok ? "Message" : "Error"] = ok
+                    ? "已确认打款，申请单已自动转为「已完成」"
+                    : "仅「审核通过·待打款」的申请可确认打款，请刷新后重试";
             }
             catch (Exception ex)
             {

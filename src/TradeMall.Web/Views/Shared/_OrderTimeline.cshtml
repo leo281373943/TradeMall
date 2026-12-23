@@ -1,11 +1,20 @@
 ﻿@model TradeMall.Model.Order
 @using TradeMall.Model
 @{
-    string[] steps = new string[] { "Order Placed", "MTCN Submitted", "Payment Verified", "Shipped", "Completed" };
-    int active = Model.Status;
-    if (active > 4)
+    bool isPayPal = Model.IsPayPal;
+    string[] steps = isPayPal
+        ? new string[] { "Order Placed", "Payment Verified", "Shipped", "Completed" }
+        : new string[] { "Order Placed", "MTCN Submitted", "Payment Verified", "Shipped", "Completed" };
+    int active = 0;
+    if (isPayPal)
     {
-        active = 4;
+        if (Model.Status == (int)OrderStatus.PaymentVerified) { active = 1; }
+        else if (Model.Status == (int)OrderStatus.Shipped) { active = 2; }
+        else if (Model.Status == (int)OrderStatus.Completed) { active = 3; }
+    }
+    else
+    {
+        active = Model.Status > 4 ? 4 : Model.Status;
     }
 }
 @if (Model.Status == (int)OrderStatus.Cancelled)

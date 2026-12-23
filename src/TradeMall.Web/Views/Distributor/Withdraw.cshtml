@@ -4,36 +4,81 @@
 @using TradeMall.Web.Helpers
 @{
     List<WithdrawalRequest> list = ViewData["Withdrawals"] as List<WithdrawalRequest> ?? new List<WithdrawalRequest>();
+    Distributor d = ViewData["Distributor"] as Distributor;
+    decimal fixedAmount = Convert.ToDecimal(ViewData["FixedAmount"]);
+    int monthlyLimit = Convert.ToInt32(ViewData["MonthlyLimit"]);
+    int monthCount = Convert.ToInt32(ViewData["CurrentMonthCount"]);
+    int holdDays = Convert.ToInt32(ViewData["HoldDays"]);
+    string paypal = d == null ? "" : (d.PayPalAccount ?? "");
+    bool hasPaypal = !string.IsNullOrEmpty(paypal);
 }
 <h1>Commission Withdrawal</h1>
-<p>Available commission: <strong>$@Model.Available.ToString("0.00")</strong> &middot; Minimum withdrawal: $@Model.MinAmount.ToString("0.00")</p>
 
-@using (Html.BeginForm("Withdraw", "Distributor", FormMethod.Post))
-{
-    @Html.AntiForgeryToken()
-    @Html.ValidationSummary(true)
-    <fieldset>
-        <legend>Submit Withdrawal Request</legend>
+<div class="stats">
+    <div class="stat"><span>Withdrawable Commission</span><strong>$@Model.Available.ToString("0.00")</strong></div>
+    <div class="stat"><span>Unavailable Commission</span><strong>$@Model.Unavailable.ToString("0.00")</strong></div>
+    <div class="stat"><span>Fixed Payout / Request</span><strong>$@fixedAmount.ToString("0.00")</strong></div>
+    <div class="stat"><span>Requests This Month</span><strong>@monthCount / @monthlyLimit</strong></div>
+</div>
+
+<p class="muted">A commission becomes withdrawable @holdDays days after the referred order is completed.
+    Each withdrawal is a fixed <strong>$@fixedAmount.ToString("0.00")</strong>, limited to
+    <strong>@monthlyLimit time(s) per calendar month</strong>. If your withdrawable balance is below $@fixedAmount.ToString("0.00"),
+    you cannot submit a request. Payouts are sent offline via PayPal to your registered PayPal account;
+    once our admin confirms the transfer, the request is automatically marked <strong>Completed</strong>.</p>
+
+<fieldset>
+    <legend>PayPal Payout Account</legend>
+    @if (hasPaypal)
+    {
+        <p>Current PayPal account: <strong>@paypal</strong></p>
+    }
+    else
+    {
+        <p class="muted">No PayPal payout account set yet. Set it below before requesting a withdrawal.</p>
+    }
+    @using (Html.BeginForm("SetPayPalAccount", "Distributor", FormMethod.Post))
+    {
+        @Html.AntiForgeryToken()
         <p>
-            <label>Amount (USD)</label><br />
-            @Html.TextBoxFor(m => m.Amount)
-            @Html.ValidationMessageFor(m => m.Amount)
+            <label>PayPal Email (receiving account)</label><br />
+            <input type="email" name="paypalAccount" value="@paypal" style="width:320px" required="required" placeholder="you@paypal.com" />
+            <input type="submit" class="btn" value="@(hasPaypal ? "Update PayPal Account" : "Save PayPal Account")" />
         </p>
-        <p>
-            <label>Payment Method</label><br />
-            @Html.DropDownListFor(m => m.PaymentMethod, new SelectList(new[] { "WesternUnion", "PayPal", "Bank Transfer" }))
-        </p>
-        <p>
-            <label>Account / Receiver Name</label><br />
-            @Html.TextBoxFor(m => m.PaymentAccount, new { style = "width:320px" })
-        </p>
-        <p>
-            <label>Remark</label><br />
-            @Html.TextAreaFor(m => m.Remark, new { rows = 2, cols = 60 })
-        </p>
-        <p><input type="submit" class="btn primary" value="Submit Request" /></p>
-    </fieldset>
-}
+    }
+</fieldset>
+
+<fieldset>
+    <legend>Submit Withdrawal Request</legend>
+    @if (!hasPaypal)
+    {
+        <p class="muted">Please save your PayPal payout account above first.</p>
+    }
+    else if (monthCount >= monthlyLimit)
+    {
+        <p class="muted">You have already submitted @monthCount withdrawal request(s) this month. The limit is @monthlyLimit per calendar month.</p>
+    }
+    else if (Model.Available < fixedAmount)
+    {
+        <p class="muted">Your withdrawable commission ($@Model.Available.ToString("0.00")) is below the fixed payout of $@fixedAmount.ToString("0.00").</p>
+    }
+    else
+    {
+        using (Html.BeginForm("Withdraw", "Distributor", FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            @Html.ValidationSummary(true)
+            <p>Withdrawal amount: <strong>$@fixedAmount.ToString("0.00")</strong> (fixed) &middot;
+               Payout method: <strong>PayPal</strong> &middot;
+               Receiving account: <strong>@paypal</strong></p>
+            <p>
+                <label>Remark (optional)</label><br />
+                @Html.TextAreaFor(m => m.Remark, new { rows = 2, cols = 60 })
+            </p>
+            <p><input type="submit" class="btn primary" value="Submit Request" /></p>
+        }
+    }
+</fieldset>
 
 <h2>Withdrawal History</h2>
 @if (list.Count == 0)
@@ -43,13 +88,14 @@
 else
 {
     <table class="admin-table">
-        <thead><tr><th>Amount</th><th>Method</th><th>Status</th><th>Requested On</th><th>Review Note</th></tr></thead>
+        <thead><tr><th>Amount</th><th>Method</th><th>PayPal Account</th><th>Status</th><th>Requested On</th><th>Note</th></tr></thead>
         <tbody>
             @foreach (WithdrawalRequest w in list)
             {
                 <tr>
                     <td>$@w.Amount.ToString("0.00")</td>
                     <td>@w.PaymentMethod</td>
+                    <td>@w.PaymentAccount</td>
                     <td>@DistributorLabel.WithdrawalStatus(w.StatusText)</td>
                     <td>@w.CreatedOn.ToString("yyyy-MM-dd HH:mm")</td>
                     <td>@w.ReviewRemark</td>

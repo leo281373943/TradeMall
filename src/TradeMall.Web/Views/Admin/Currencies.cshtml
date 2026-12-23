@@ -9,7 +9,7 @@
     names["CNY"] = "人民币";
 }
 <h1>显示币种与汇率</h1>
-<p class="muted">设置参考汇率（1 美元 = X 币种）。汇率仅用于前台价格换算展示，所有订单、佣金与西联汇款均统一以美元结算。</p>
+<p class="muted">设置参考汇率（1 美元 = X 币种）。汇率仅用于前台价格换算展示，所有订单、佣金与支付（PayPal / 西联汇款）均统一以美元结算。</p>
 
 <form action="@Url.Action("Currencies", "Admin")" method="post">
     @Html.AntiForgeryToken()

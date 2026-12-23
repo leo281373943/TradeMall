@@ -20,7 +20,7 @@
 @if (ViewData["Referrer"] != null)
 {
     var refDistributor = ViewData["Referrer"] as TradeMall.Model.Distributor;
-    <div class="message">您由分销商 <strong>@refDistributor.Code</strong> 推荐访问，本单将计入其佣金。</div>
+    <div class="message">You were referred by distributor <strong>@refDistributor.Code</strong>. This order will earn them a commission.</div>
 }
 
 @using (Html.BeginForm("Checkout", "Order", FormMethod.Get))
@@ -124,13 +124,21 @@
         <p class="total-line"><strong>Grand Total: @CurrencyHelper.Format(grandTotal)</strong></p>
         @if (CurrencyHelper.CurrentCode != "USD")
         {
-            <p class="muted">@CurrencyHelper.CurrencyNote (reference rate). All orders are settled in USD ($@grandTotal.ToString("0.00")) via Western Union.</p>
+            <p class="muted">@CurrencyHelper.CurrencyNote (reference rate). All orders are settled in USD ($@grandTotal.ToString("0.00")) via PayPal or Western Union.</p>
         }
     </fieldset>
 
     <fieldset>
         <legend>Payment Method</legend>
-        <p><strong>Western Union</strong> — after placing the order you will receive the receiver details and instructions to submit your MTCN.</p>
+        <label style="display:block;margin:8px 0;">
+            <input type="radio" name="paymentMethod" value="PayPal" checked="checked" />
+            <strong>PayPal</strong> — Fast, secure online checkout. Your order is confirmed automatically once PayPal confirms your payment.
+        </label>
+        <label style="display:block;margin:8px 0;">
+            <input type="radio" name="paymentMethod" value="WesternUnion" />
+            <strong>Western Union</strong> — Send money at an agent location, then submit your 10-digit MTCN for manual verification.
+        </label>
+        <p class="muted">Both methods support our distributor referral commission program.</p>
     </fieldset>
 
     <p><input type="submit" class="btn primary" value="Place Order" /></p>

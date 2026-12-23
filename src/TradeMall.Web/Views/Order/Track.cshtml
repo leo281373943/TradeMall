@@ -34,11 +34,12 @@
         <tr><th>Status</th><td><span class="badge status-@order.Status">@order.StatusText</span></td></tr>
         <tr><th>Order Date</th><td>@order.CreatedOn.ToString("yyyy-MM-dd HH:mm")</td></tr>
         <tr><th>Total</th><td>@CurrencyHelper.Format(order.TotalAmount)@usdNote</td></tr>
-        <tr><th>Payment</th><td>Western Union @order.Mtcn</td></tr>
+        <tr><th>Payment</th><td>@order.PaymentMethodLabel @(order.IsPayPal ? "" : order.Mtcn)</td></tr>
     </table>
     if (payments.Count > 0)
     {
-        <p>Last MTCN submitted: @payments[0].Mtcn (@(payments[0].IsVerified ? "Verified" : "Pending verification"))</p>
+        string refNo = payments[0].IsPayPal ? payments[0].TransactionId : payments[0].Mtcn;
+        <p>Last @payments[0].MethodLabel reference: @refNo (@(payments[0].IsVerified ? "Verified" : "Pending verification"))</p>
     }
     if (order.Status == (int)OrderStatus.PendingPayment || order.Status == (int)OrderStatus.MtcnSubmitted)
     {

@@ -67,4 +67,12 @@ namespace TradeMall.Web.Models
         [DisplayName("Sent Date (yyyy-MM-dd)")]
         public string SentDate { get; set; }
     }
+
+    /// <summary>PayPal 支付页视图模型</summary>
+    public class PayPalViewModel
+    {
+        public string OrderNo { get; set; }
+        public string Token { get; set; }
+        public decimal Amount { get; set; }
+    }
 }

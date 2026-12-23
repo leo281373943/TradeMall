@@ -6,15 +6,16 @@
     List<PaymentRecord> verified = ViewData["VerifiedPayments"] as List<PaymentRecord> ?? new List<PaymentRecord>();
     int totalCount = Convert.ToInt32(ViewData["TotalCount"]);
 }
-<h1>待核验的西联汇款</h1>
-<p>待核验共 @totalCount 笔</p>
+<h1>支付核验</h1>
+<p>待人工核验的西联汇款共 @totalCount 笔；PayPal 支付由 IPN 异步验签后自动确认收款并计佣。</p>
 
 <table class="admin-table">
-    <thead><tr><th>汇款单号</th><th>汇款人</th><th>金额</th><th>汇款日期</th><th>订单编号</th><th>提交时间</th><th>操作</th></tr></thead>
+    <thead><tr><th>支付方式</th><th>汇款单号</th><th>汇款人</th><th>金额</th><th>汇款日期</th><th>订单编号</th><th>提交时间</th><th>操作</th></tr></thead>
     <tbody>
         @foreach (PaymentRecord record in payments)
         {
             <tr>
+                <td>@record.MethodLabel</td>
                 <td>@record.Mtcn</td>
                 <td>@record.SenderName</td>
                 <td>@(record.Amount.HasValue ? record.Amount.Value.ToString("0.00") + " 美元" : "-")</td>
@@ -39,16 +40,17 @@
 
 @if (verified.Count > 0)
 {
-    <h2>最近已核验</h2>
+    <h2>最近已确认收款</h2>
     <table class="admin-table">
-        <thead><tr><th>汇款单号</th><th>汇款人</th><th>金额</th><th>订单编号</th><th>核验时间</th><th>核验人</th><th>备注</th></tr></thead>
+        <thead><tr><th>支付方式</th><th>交易/汇款单号</th><th>付款人</th><th>金额</th><th>订单编号</th><th>确认时间</th><th>确认来源</th><th>备注</th></tr></thead>
         <tbody>
             @foreach (PaymentRecord v in verified)
             {
                 <tr>
-                    <td>@v.Mtcn</td>
-                    <td>@v.SenderName</td>
-                    <td>@(v.Amount.HasValue ? v.Amount.Value.ToString("0.00") + " 美元" : "-")</td>
+                    <td>@v.MethodLabel</td>
+                    <td>@(v.IsPayPal ? v.TransactionId : v.Mtcn)</td>
+                    <td>@(v.IsPayPal ? v.PayerEmail : v.SenderName)</td>
+                    <td>@(v.Amount.HasValue ? v.Amount.Value.ToString("0.00") + (v.IsPayPal ? " " + v.CurrencyCode : " 美元") : "-")</td>
                     <td>@v.OrderId</td>
                     <td>@(v.VerifiedOn.HasValue ? v.VerifiedOn.Value.ToString("yyyy-MM-dd HH:mm") : "-")</td>
                     <td>@(string.IsNullOrEmpty(v.VerifiedBy) ? "-" : v.VerifiedBy)</td>

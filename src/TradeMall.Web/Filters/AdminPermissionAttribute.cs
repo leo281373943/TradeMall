@@ -49,6 +49,15 @@ namespace TradeMall.Web.Filters
             if (string.IsNullOrEmpty(required)) required = AdminPermissions.All;
             if (AdminPermissions.Has(current.Permissions, required)) return;
 
+            // 商品编辑、首页轮播编辑页需要直接上传图片：拥有 products / banners 权限即允许上传，
+            // 但不因此开放素材库管理页（Media / DeleteImage 仍需 media 权限）
+            if (string.Equals(action, "Upload", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(action, "UploadMulti", StringComparison.OrdinalIgnoreCase))
+            {
+                if (AdminPermissions.Has(current.Permissions, "products") ||
+                    AdminPermissions.Has(current.Permissions, "banners")) return;
+            }
+
             filterContext.Controller.ViewData["AuditResult"] = "失败";
             filterContext.Controller.ViewData["AuditDetail"] =
                 "越权访问被拒绝，需要权限：" + AdminPermissions.Label(required);

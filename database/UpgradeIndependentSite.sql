@@ -330,7 +330,7 @@ BEGIN
     INSERT INTO dbo.Banners (Title, Subtitle, ButtonText, ButtonUrl, ImageUrl, SortOrder, IsActive) VALUES
     (N'Factory-Direct Wholesale from China', N'Consumer electronics, drinkware & lifestyle goods. Low MOQ, custom logo, worldwide shipping.', N'Shop All Products', N'/Product/List', N'/Content/images/banners/banner-1.jpg', 1, 1),
     (N'Up to 20% Off Summer Collection', N'Grab hot-selling TWS earbuds, smart watches and insulated tumblers at unbeatable prices.', N'Explore Deals', N'/Product/Deals', N'/Content/images/banners/banner-2.jpg', 2, 1),
-    (N'Grow With Our Affiliate Program', N'Refer customers and earn recurring commission on every completed order.', N'Become a Partner', N'/Distributor/Apply', N'/Content/images/banners/banner-3.jpg', 3, 1);
+    (N'Grow With Our Affiliate Program', N'Refer customers and earn 5% to 10% commission on every completed order, paid via PayPal or Western Union.', N'Explore Affiliate Program', N'/Distributor/Program', N'/Content/images/banners/banner-3.jpg', 3, 1);
 END
 GO
 

@@ -17,13 +17,19 @@
     <div class="stat"><span>Lifetime Sales</span><strong>$@d.TotalSales.ToString("0.00")</strong></div>
     <div class="stat"><span>Total Orders</span><strong>@d.TotalOrders</strong></div>
     <div class="stat"><span>Lifetime Commission</span><strong>$@d.TotalCommission.ToString("0.00")</strong></div>
-    <div class="stat"><span>Available Commission</span><strong>$@d.AvailableCommission.ToString("0.00")</strong></div>
+    <div class="stat"><span>Withdrawable Commission</span><strong>$@d.WithdrawableCommission.ToString("0.00")</strong></div>
+    <div class="stat"><span>Unavailable Commission</span><strong>$@d.UnavailableCommission.ToString("0.00")</strong></div>
 </div>
+
+<p class="muted">Withdrawable commission is @(string.IsNullOrEmpty(d.PayPalAccount) ?
+    "pending: please set your PayPal payout account first" :
+    "paid out via PayPal to " + d.PayPalAccount) &middot;
+    A fixed $100.00 can be requested once per calendar month once your withdrawable balance reaches $100.00.</p>
 
 <fieldset>
     <legend>My Referral Link</legend>
     <p class="promo-link">@promoUrl</p>
-    <p>Share this link with friends. Once they place an order through it and payment is verified, you earn a commission on the order amount.</p>
+    <p>Share this link with friends. Once they place an order through it and payment is verified, a commission is recorded as pending and becomes withdrawable 10 days after the order is completed. If the order is cancelled before completion, the commission is voided.</p>
 </fieldset>
 
 <p>

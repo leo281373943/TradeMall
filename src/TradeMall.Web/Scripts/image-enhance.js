@@ -54,6 +54,25 @@
             var ratio = h / w;
             if (ratio < minRatio) ratio = minRatio;
             if (ratio > maxRatio) ratio = maxRatio;
+            // 窄屏下按横图比例会把 Banner 压得过扁，导致主标题/文案被裁切；
+            // 此时按 caption 文案实际高度兜底，保证标题、副标题与按钮完整可见
+            if (window.innerWidth <= 768) {
+                var caption = active.getElementsByClassName('slide-caption')[0];
+                if (caption) {
+                    var need = 0;
+                    for (var i = 0; i < caption.children.length; i++) {
+                        var child = caption.children[i];
+                        need += child.offsetHeight;
+                        if (window.getComputedStyle) {
+                            var cs = window.getComputedStyle(child);
+                            need += (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
+                        }
+                    }
+                    var base = slider.clientWidth || (window.innerWidth - 28);
+                    var contentRatio = (need + 38 + 28) / base; // 下内边距 + 顶部留白
+                    if (contentRatio > ratio) ratio = Math.min(contentRatio, 1.3);
+                }
+            }
             slider.style.paddingTop = (ratio * 100).toFixed(3) + '%';
         }
         if (img.complete && img.naturalWidth) apply(img.naturalWidth, img.naturalHeight);

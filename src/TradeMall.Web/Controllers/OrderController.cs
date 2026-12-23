@@ -9,8 +9,9 @@ using TradeMall.Web.Models;
 namespace TradeMall.Web.Controllers
 {
     /// <summary>
-    /// 下单与西联汇款（Western Union）付款流程控制器
-    /// 流程：填写收货信息 -> 生成订单 -> 查看西联汇款指引 -> 提交 MTCN -> 后台核验 -> 发货
+    /// 下单与支付流程控制器
+    /// 支持 PayPal 标准支付（IPN 异步验签自动确认）与西联汇款（提交 MTCN 后台核验）
+    /// 流程：填写收货信息并选择支付方式 -> 生成订单 -> 跳转 PayPal 或查看汇款指引 -> 确认收款 -> 发货
     /// </summary>
     public class OrderController : BaseController
     {
@@ -146,7 +147,7 @@ namespace TradeMall.Web.Controllers
             }
             ViewData["Referrer"] = CurrentReferrer;
             PopulateCheckoutExtras(cart, Request["shippingMethod"]);
-            SetSeo("Checkout", "Secure checkout with Western Union payment.", "checkout,western union", "/Order/Checkout");
+            SetSeo("Checkout", "Secure checkout with PayPal or Western Union payment.", "checkout,paypal,western union", "/Order/Checkout");
             SetBreadcrumb("Home", "Cart", "Checkout");
             return View(model);
         }
@@ -195,7 +196,7 @@ namespace TradeMall.Web.Controllers
                 order.Country = model.Country;
                 order.Address = model.Address;
                 order.Notes = model.Notes;
-                order.PaymentMethod = "WesternUnion";
+                order.PaymentMethod = PayPalHelper.NormalizeMethod(Request["paymentMethod"]);
                 order.SubtotalAmount = subtotal;
                 order.DiscountAmount = discount;
                 order.ShippingFee = shippingFee;
@@ -243,6 +244,42 @@ namespace TradeMall.Web.Controllers
             }
         }
 
+        /// <summary>
+        /// 商品详情页「立即购买」：以所选商品与数量重置购物车（同步阶梯价、校验 MOQ 与库存），
+        /// 直接进入结算页填写收货信息并完成 PayPal / 西联下单，无需先加购。
+        /// </summary>
+        [HttpPost]
+        public ActionResult BuyNow(int productId, int quantity)
+        {
+            Product product = _productBll.GetById(productId);
+            if (product == null) return HttpNotFound();
+
+            ActionResult backToDetail = RedirectToAction("Details", "Product", new { slug = product.Slug });
+            if (!product.IsActive || product.Stock <= 0)
+            {
+                TempData["Error"] = "This product is currently unavailable or out of stock.";
+                return backToDetail;
+            }
+
+            int moq = product.Moq > 0 ? product.Moq : 1;
+            if (quantity < moq) quantity = moq;
+            if (quantity > product.Stock) quantity = product.Stock;
+
+            List<CartItem> single = new List<CartItem>();
+            single.Add(new CartItem
+            {
+                ProductId = product.Id,
+                ProductName = product.Name,
+                Slug = product.Slug,
+                MainImage = product.MainImage,
+                UnitPrice = product.GetTierPrice(quantity),
+                Quantity = quantity
+            });
+            Session[CartSessionKey] = single;
+            Session[CouponSessionKey] = null; // 立即购买为独立单，不沿用原购物车优惠码
+            return RedirectToAction("Checkout");
+        }
+
         /// <summary>订单归属校验：登录客户邮箱匹配，或持有服务端签发的订单访问令牌</summary>
         private bool CanAccessOrder(Order order, string token)
         {
@@ -258,13 +295,17 @@ namespace TradeMall.Web.Controllers
             ViewData["Order"] = order;
             ViewData["Payments"] = _paymentBll.GetByOrderId(order.Id);
             ViewData["OrderToken"] = token;
-            SetSeo("Payment - Order " + order.OrderNo, "Pay by Western Union and submit MTCN.",
-                "western union,payment,MTCN", "/Order/Track");
+            ViewData["PayPalFields"] = order.IsPayPal
+                ? PayPalHelper.BuildCheckoutFields(order.OrderNo, order.TotalAmount, token, AppConfig.SiteUrl)
+                : null;
+            ViewData["PayPalUrl"] = AppConfig.PayPalCheckoutUrl;
+            SetSeo("Payment - Order " + order.OrderNo, "Pay securely by PayPal or Western Union.",
+                "paypal,western union,payment,MTCN", "/Order/Track");
             SetBreadcrumb("Home", "Checkout", "Payment");
         }
 
         /// <summary>
-        /// 西联汇款付款指引页 + MTCN 提交表单（需订单归属令牌或登录归属）
+        /// 付款页：按订单支付方式分流至 PayPal 或西联汇款指引（需订单归属令牌或登录归属）
         /// </summary>
         public ActionResult Payment(string orderNo, string token)
         {
@@ -272,11 +313,63 @@ namespace TradeMall.Web.Controllers
             if (!CanAccessOrder(order, token)) return HttpNotFound();
 
             PopulatePaymentView(order, token);
+            if (order.IsPayPal)
+            {
+                return View("PayPal", new PayPalViewModel
+                {
+                    OrderNo = order.OrderNo,
+                    Token = token,
+                    Amount = order.TotalAmount
+                });
+            }
             MtcnViewModel model = new MtcnViewModel();
             model.OrderNo = order.OrderNo;
             model.Token = token;
             model.Amount = order.TotalAmount;
             return View(model);
+        }
+
+        /// <summary>
+        /// PayPal IPN 异步通知：回传 PayPal 验签后入账并触发佣金/积分。
+        /// 始终返回 200 空响应（PayPal 协议要求），避免重复重发；CSRF 过滤器已对该 Action 豁免。
+        /// </summary>
+        [HttpPost]
+        public ActionResult PayPalIpn()
+        {
+            string rawBody;
+            using (System.IO.StreamReader reader = new System.IO.StreamReader(Request.InputStream, System.Text.Encoding.UTF8))
+            {
+                rawBody = reader.ReadToEnd();
+            }
+            string message;
+            bool accepted = _paymentBll.ProcessPayPalIpn(rawBody, out message);
+            System.Diagnostics.Trace.TraceInformation("PayPal IPN [{0}]: {1}", accepted ? "OK" : "REJECT", message);
+            return Content(string.Empty);
+        }
+
+        /// <summary>PayPal 支付成功返回页（最终到账以 IPN 为准）</summary>
+        public ActionResult PayPalReturn(string orderNo, string ot)
+        {
+            Order order = _orderBll.GetByOrderNo(orderNo);
+            if (!CanAccessOrder(order, ot)) return HttpNotFound();
+            ViewData["Order"] = order;
+            ViewData["Payments"] = _paymentBll.GetByOrderId(order.Id);
+            ViewData["OrderToken"] = OrderAccessHelper.CreateToken(order.OrderNo, order.Email);
+            SetSeo("Payment Confirmation - Order " + order.OrderNo, "PayPal payment confirmation", "paypal,order confirmation", "/Order/Track");
+            SetBreadcrumb("Home", "Checkout", "Payment Confirmation");
+            return View();
+        }
+
+        /// <summary>PayPal 支付取消页：允许返回付款页重新选择支付方式</summary>
+        public ActionResult PayPalCancel(string orderNo, string ot)
+        {
+            Order order = _orderBll.GetByOrderNo(orderNo);
+            if (!CanAccessOrder(order, ot)) return HttpNotFound();
+            ViewData["Order"] = order;
+            ViewData["OrderToken"] = OrderAccessHelper.CreateToken(order.OrderNo, order.Email);
+            SetSeo("Payment Cancelled - Order " + order.OrderNo, "PayPal payment was cancelled", "paypal,cancelled", "/Order/Track");
+            SetBreadcrumb("Home", "Checkout", "Payment Cancelled");
+            return View();
         }
 
         [HttpPost]

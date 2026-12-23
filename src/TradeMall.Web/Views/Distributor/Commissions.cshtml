@@ -1,12 +1,20 @@
-﻿@using System.Collections.Generic
+﻿@using System
+@using System.Collections.Generic
 @using TradeMall.Model
 @using TradeMall.Web.Helpers
 @{
     Distributor d = ViewData["Distributor"] as Distributor;
     List<CommissionRecord> list = ViewData["Commissions"] as List<CommissionRecord> ?? new List<CommissionRecord>();
+    int holdDays = Convert.ToInt32(ViewData["CommissionHoldDays"]);
 }
 <h1>Commission Details</h1>
-<p>Lifetime: $@d.TotalCommission.ToString("0.00") &middot; Withdrawn: $@d.WithdrawnCommission.ToString("0.00") &middot; Available: $@d.AvailableCommission.ToString("0.00")</p>
+<div class="stats">
+    <div class="stat"><span>Lifetime Commission</span><strong>$@d.TotalCommission.ToString("0.00")</strong></div>
+    <div class="stat"><span>Withdrawable Commission</span><strong>$@d.WithdrawableCommission.ToString("0.00")</strong></div>
+    <div class="stat"><span>Unavailable Commission</span><strong>$@d.UnavailableCommission.ToString("0.00")</strong></div>
+    <div class="stat"><span>Withdrawn</span><strong>$@d.WithdrawnCommission.ToString("0.00")</strong></div>
+</div>
+<p class="muted">A commission is recorded as <strong>Inactive (Pending)</strong> when payment is confirmed, and becomes available @holdDays days after the order is completed. If the order is cancelled before completion, the commission is voided.</p>
 
 @if (list.Count == 0)
 {
@@ -15,7 +23,7 @@
 else
 {
     <table class="admin-table">
-        <thead><tr><th>Order No.</th><th>Order Amount</th><th>Rate / Type</th><th>Commission</th><th>Status</th><th>Remark</th><th>Date</th></tr></thead>
+        <thead><tr><th>Order No.</th><th>Order Amount</th><th>Rate / Type</th><th>Commission</th><th>Status</th><th>Available On</th><th>Remark</th><th>Date</th></tr></thead>
         <tbody>
             @foreach (CommissionRecord c in list)
             {
@@ -25,6 +33,7 @@ else
                     <td>@(c.CommissionType == (int)CommissionType.Percentage ? c.CommissionRate.HasValue ? (c.CommissionRate.Value * 100).ToString("0.##") + "%" : "-" : "Fixed")</td>
                     <td>$@c.CommissionAmount.ToString("0.00")</td>
                     <td>@DistributorLabel.CommissionStatus(c.StatusText)</td>
+                    <td>@(c.AvailableOn.HasValue ? c.AvailableOn.Value.ToString("yyyy-MM-dd") : "-")</td>
                     <td>@DistributorLabel.CommissionRemark(c.Remark)</td>
                     <td>@c.GeneratedOn.ToString("yyyy-MM-dd HH:mm")</td>
                 </tr>

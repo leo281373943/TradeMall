@@ -202,11 +202,11 @@ namespace TradeMall.Web.Filters
                 action == "DeleteCoupon" || action == "Banners" || action == "SaveBanner" ||
                 action == "DeleteBanner") return "商品与内容";
             if (action == "Orders" || action == "Ship" || action == "Complete" || action == "CancelOrder" ||
-                action == "Payments" || action == "VerifyPayment") return "订单与支付";
+                action == "ExportOrders" || action == "Payments" || action == "VerifyPayment" || action == "PaymentSettings") return "订单与支付";
             if (action == "Distributors" || action == "ApproveDistributor" || action == "RejectDistributor" ||
                 action == "ToggleDistributor" || action == "CommissionRules" || action == "EditRule" ||
                 action == "DeleteRule" || action == "Commissions" || action == "VoidCommission" ||
-                action == "Withdrawals" || action == "ReviewWithdrawal") return "分销管理";
+                action == "Withdrawals" || action == "ReviewWithdrawal" || action == "MarkWithdrawalPaid") return "分销管理";
             return "系统管理";
         }
 

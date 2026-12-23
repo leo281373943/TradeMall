@@ -34,12 +34,17 @@
     </fieldset>
     <fieldset>
         <legend>图片、视频与搜索优化</legend>
-        <p><label>主图地址（可直接上传或选择素材）</label><br />@Html.TextBoxFor(m => m.MainImage, new { style = "width:460px;" })<br />
-            <div class="au-preview" id="mainPreview"></div></p>
+        <div class="au-field">
+            <label for="MainImage">主图（可直接点击上传、拖拽图片或选择素材库）</label><br />
+            @Html.TextBoxFor(m => m.MainImage, new { style = "width:460px;" })
+            <div class="au-preview" id="mainPreview"></div>
+        </div>
         <p><label>视频地址（可选）</label><br />@Html.TextBoxFor(m => m.VideoUrl, new { style = "width:460px;" }) &nbsp; 平台：@Html.TextBoxFor(m => m.VideoProvider)</p>
-        <p><label>更多展示图片地址（每行一个，可批量上传、排序或移除；保存后生效）</label><br />
+        <div class="au-field">
+            <label for="imageUrls">更多展示图片（可点击批量上传、拖拽多张图片或选择素材库；支持排序与移除，保存后生效）</label><br />
             <textarea name="imageUrls" id="imageUrls" rows="3" cols="70" placeholder="/Content/uploads/products/xxx.jpg">@ViewData["ImageUrlsText"]</textarea>
-            <div class="au-gallery" id="galleryPreview"></div></p>
+            <div class="au-gallery" id="galleryPreview"></div>
+        </div>
         <p><label>搜索引擎标题</label><br />@Html.TextBoxFor(m => m.MetaTitle, new { style = "width:460px;" })</p>
         <p><label>搜索引擎描述</label><br />@Html.TextAreaFor(m => m.MetaDescription, new { rows = 2, cols = 70 })</p>
     </fieldset>
@@ -49,12 +54,19 @@
 <script src="@Url.Content("~/Scripts/richtext.js?v=20261223f")" type="text/javascript"></script>
 <script type="text/javascript">
     (function () {
-        if (window.TradeMall && window.TradeMall.RichText) {
-            window.TradeMall.RichText.init('Description', { height: 320 });
+        function init() {
+            if (window.TradeMall && window.TradeMall.RichText) {
+                window.TradeMall.RichText.init('Description', { height: 320 });
+            }
+            if (window.TradeMall && window.TradeMall.AdminUpload) {
+                window.TradeMall.AdminUpload.bindSingle({ inputId: 'MainImage', category: 'products', previewId: 'mainPreview' });
+                window.TradeMall.AdminUpload.bindGallery({ textareaId: 'imageUrls', category: 'products', previewId: 'galleryPreview' });
+            }
         }
-        if (window.TradeMall && window.TradeMall.AdminUpload) {
-            window.TradeMall.AdminUpload.bindSingle({ inputId: 'MainImage', category: 'products', previewId: 'mainPreview' });
-            window.TradeMall.AdminUpload.bindGallery({ textareaId: 'imageUrls', category: 'products', previewId: 'galleryPreview' });
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
         }
     })();
 </script>

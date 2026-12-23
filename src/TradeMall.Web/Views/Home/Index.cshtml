@@ -1,6 +1,10 @@
-﻿@using System.Collections.Generic
+﻿@using System
+@using System.Collections.Generic
 @using TradeMall.Model
 @{
+    decimal maxRate = Convert.ToDecimal(ViewData["AffiliateMaxRate"]);
+    string maxRateText = (maxRate * 100).ToString("0.#") + "%";
+    decimal minWithdraw = Convert.ToDecimal(ViewData["AffiliateMinWithdraw"]);
     List<Banner> banners = ViewData["Banners"] as List<Banner> ?? new List<Banner>();
     List<Product> featured = ViewData["Featured"] as List<Product> ?? new List<Product>();
     List<Product> latest = ViewData["Latest"] as List<Product> ?? new List<Product>();
@@ -43,18 +47,35 @@ else
 {
     <div class="hero">
         <h1>Wholesale Products From China</h1>
-        <p>Factory direct prices, worldwide shipping, secure payment via Western Union.</p>
+        <p>Factory direct prices, worldwide shipping, secure payment via PayPal or Western Union.</p>
     </div>
 }
 
 <div class="trust-bar">
     <div class="trust-item"><div class="trust-icon">$</div><div><strong>Factory Direct Prices</strong><span>No middlemen, better margins</span></div></div>
     <div class="trust-item"><div class="trust-icon">MOQ</div><div><strong>Low MOQ &amp; Tier Pricing</strong><span>Scale up, pay less per unit</span></div></div>
-    <div class="trust-item"><div class="trust-icon">WU</div><div><strong>Western Union</strong><span>Trusted global money transfer</span></div></div>
+    <div class="trust-item"><div class="trust-icon">P</div><div><strong>PayPal &amp; Western Union</strong><span>Instant online checkout or global transfer</span></div></div>
     <div class="trust-item"><div class="trust-icon">&#9992;</div><div><strong>Worldwide Shipping</strong><span>Dispatch to 100+ countries</span></div></div>
     <div class="trust-item"><div class="trust-icon">&#10003;</div><div><strong>Quality Inspected</strong><span>Every unit checked before dispatch</span></div></div>
-    <div class="trust-item"><div class="trust-icon">%</div><div><strong>Referral Commission</strong><span>Get paid for every order you refer</span></div></div>
+    <div class="trust-item"><div class="trust-icon">%</div><div><strong><a href="@Url.Action("Program", "Distributor")">Referral Commission</a></strong><span>Earn @maxRateText on every order you refer</span></div></div>
 </div>
+
+<section class="aff-spotlight">
+    <div class="aff-spotlight-copy">
+        <span class="aff-eyebrow">AFFILIATE PROGRAM &middot; EARN UP TO @maxRateText</span>
+        <h2>Get Paid to Refer Customers</h2>
+        <p>Share your free referral link with buyers and resellers. Every completed order placed through your link earns you a commission &mdash; tracked in real time and paid out via PayPal or Western Union.</p>
+        <div class="aff-spotlight-actions">
+            <a class="btn aff-cta" href="@Url.Action("Program", "Distributor")">Explore the Affiliate Program <span aria-hidden="true">&rarr;</span></a>
+            <a class="btn aff-ghost-light" href="@Url.Action("Apply", "Distributor")">Apply Free</a>
+        </div>
+    </div>
+    <div class="aff-spotlight-numbers">
+        <div><strong>@maxRateText</strong><span>Top Commission</span></div>
+        <div><strong>$@minWithdraw.ToString("0.00")</strong><span>Min Payout</span></div>
+        <div><strong>Free</strong><span>To Join</span></div>
+    </div>
+</section>
 
 @if (categories.Count > 0)
 {

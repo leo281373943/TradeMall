@@ -1,0 +1,32 @@
+﻿@using TradeMall.Model
+@{
+    Order order = ViewData["Order"] as Order;
+    bool confirmed = order != null && (order.Status == (int)OrderStatus.PaymentVerified ||
+                     order.Status == (int)OrderStatus.Shipped || order.Status == (int)OrderStatus.Completed);
+}
+<h1>PayPal Payment Return</h1>
+@if (order == null)
+{
+    <p class="error">Order information is unavailable.</p>
+    <p><a href="@Url.Action("Track", "Order")">Track your order</a></p>
+    return;
+}
+
+@if (confirmed)
+{
+    <div class="message">
+        <strong>Your PayPal payment has been confirmed.</strong> Order @order.OrderNo is now being processed.
+    </div>
+    <p><a class="btn primary" href="@Url.Action("Success", "Order", new { orderNo = order.OrderNo, token = ViewData["OrderToken"] })">View Order Confirmation</a></p>
+}
+else
+{
+    <div class="message">
+        <strong>Thank you for your PayPal payment.</strong> We are waiting for PayPal's final confirmation (IPN).
+        Your order status will update automatically within a few moments — please refresh this page shortly.
+    </div>
+    <p><a class="btn" href="@Url.Action("PayPalReturn", "Order", new { orderNo = order.OrderNo, ot = ViewData["OrderToken"] })">Refresh status</a></p>
+}
+
+@Html.Partial("_OrderTimeline", order)
+<p><a href="@Url.Action("Track", "Order")">Track order</a> &middot; <a href="@Url.Action("Index", "Home")">Continue shopping</a></p>

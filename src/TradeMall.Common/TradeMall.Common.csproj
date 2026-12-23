@@ -44,6 +44,7 @@
     <Compile Include="FormGuard.cs" />
     <Compile Include="HtmlSanitizer.cs" />
     <Compile Include="OrderAccessHelper.cs" />
+    <Compile Include="PayPalHelper.cs" />
     <Compile Include="LoginGuard.cs" />
     <Compile Include="PasswordHasher.cs" />
     <Compile Include="PasswordPolicy.cs" />

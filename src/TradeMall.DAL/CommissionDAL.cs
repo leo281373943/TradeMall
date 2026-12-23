@@ -19,6 +19,7 @@ namespace TradeMall.DAL
 
         public CommissionRecord GetById(int id)
         {
+            ActivateMatured();
             using (SqlDataReader reader = SqlHelper.ExecuteReader(
                 SelectSql + " WHERE cr.Id = @Id", SqlHelper.Param("@Id", id)))
             {
@@ -29,6 +30,7 @@ namespace TradeMall.DAL
 
         public List<CommissionRecord> GetByDistributor(int distributorId)
         {
+            ActivateMatured();
             List<CommissionRecord> list = new List<CommissionRecord>();
             using (SqlDataReader reader = SqlHelper.ExecuteReader(
                 SelectSql + " WHERE cr.DistributorId = @Id ORDER BY cr.GeneratedOn DESC",
@@ -41,6 +43,7 @@ namespace TradeMall.DAL
 
         public List<CommissionRecord> GetPaged(int pageIndex, int pageSize, out int totalCount, int statusFilter)
         {
+            ActivateMatured();
             string where = statusFilter >= 0 ? "WHERE cr.Status = @Status" : string.Empty;
             totalCount = Convert.ToInt32(SqlHelper.ExecuteScalar(
                 "SELECT COUNT(*) FROM dbo.CommissionRecords cr " + where,
@@ -179,13 +182,15 @@ namespace TradeMall.DAL
                     commission = decimal.Round(commission, 2);
 
                     // 5. 写入佣金记录（OrderId 唯一，若并发重复会抛异常并回滚）
+                    //    新规则：付款确认后先生成「未生效」佣金，不计入分销商可提现账，
+                    //    待订单完成后满 CommissionHoldDays 天且订单仍为已完成才激活到账。
                     SqlCommand insert = conn.CreateCommand();
                     insert.Transaction = tran;
                     insert.CommandText = @"INSERT INTO dbo.CommissionRecords
                         (OrderId, DistributorId, CustomerId, OrderAmount, RuleId, CommissionType,
-                         CommissionRate, CommissionAmount, Status, Remark, GeneratedOn, ConfirmedOn)
+                         CommissionRate, CommissionAmount, Status, Remark, GeneratedOn, ConfirmedOn, AvailableOn)
                         VALUES (@OrderId, @DistributorId, @CustomerId, @Amount, @RuleId, @Type,
-                                @Rate, @Commission, @Status, @Remark, GETDATE(), GETDATE())";
+                                @Rate, @Commission, @Status, @Remark, GETDATE(), NULL, NULL)";
                     insert.Parameters.Add(SqlHelper.Param("@OrderId", orderId));
                     insert.Parameters.Add(SqlHelper.Param("@DistributorId", distributorId.Value));
                     insert.Parameters.Add(SqlHelper.Param("@CustomerId", customerId));
@@ -194,7 +199,7 @@ namespace TradeMall.DAL
                     insert.Parameters.Add(SqlHelper.Param("@Type", commissionType));
                     insert.Parameters.Add(SqlHelper.Param("@Rate", commissionType == (int)CommissionType.Percentage ? (object)commissionValue : null));
                     insert.Parameters.Add(SqlHelper.Param("@Commission", commission));
-                    insert.Parameters.Add(SqlHelper.Param("@Status", (int)CommissionStatus.Available));
+                    insert.Parameters.Add(SqlHelper.Param("@Status", (int)CommissionStatus.Inactive));
                     insert.Parameters.Add(SqlHelper.Param("@Remark", rule == null ? "按等级/默认比例" : "规则：" + rule.Name));
                     insert.ExecuteNonQuery();
 
@@ -206,19 +211,13 @@ namespace TradeMall.DAL
                     markOrder.Parameters.Add(SqlHelper.Param("@Id", orderId));
                     markOrder.ExecuteNonQuery();
 
-                    // 7. 累计分销商佣金与业绩（含自动升级）
-                    SqlCommand addCommission = conn.CreateCommand();
-                    addCommission.Transaction = tran;
-                    addCommission.CommandText = @"UPDATE dbo.Distributors SET TotalCommission = TotalCommission + @Commission WHERE Id = @Id";
-                    addCommission.Parameters.Add(SqlHelper.Param("@Commission", commission));
-                    addCommission.Parameters.Add(SqlHelper.Param("@Id", distributorId.Value));
-                    addCommission.ExecuteNonQuery();
+                    // 7. 仅累计订单业绩与分销等级（含自动升级）；佣金金额在到账时才计入账上
                     new DistributorDAL().AddSales(conn, tran, distributorId.Value, orderAmount);
 
-                    // 8. 累计推荐关系业绩
+                    // 8. 累计推荐关系订单业绩（佣金在到账时累计）
                     if (customerId.HasValue)
                     {
-                        new ReferralDAL().AddSales(conn, tran, distributorId.Value, customerId.Value, orderId, orderAmount, commission);
+                        new ReferralDAL().AddSales(conn, tran, distributorId.Value, customerId.Value, orderId, orderAmount, 0);
                     }
 
                     tran.Commit();
@@ -233,7 +232,8 @@ namespace TradeMall.DAL
         }
 
         /// <summary>
-        /// 订单取消/退款时作废佣金并扣回未结算金额（已结算的不扣）
+        /// 订单取消/未达完成状态时作废佣金：
+        /// 已到账（待提现）的扣回累计佣金与推荐业绩；未生效的仅置作废（从未计入账上）。
         /// </summary>
         public void VoidForOrder(int orderId, string reason)
         {
@@ -245,24 +245,35 @@ namespace TradeMall.DAL
                 {
                     SqlCommand read = conn.CreateCommand();
                     read.Transaction = tran;
-                    read.CommandText = @"SELECT DistributorId, CommissionAmount, Status FROM dbo.CommissionRecords WHERE OrderId = @Id";
+                    read.CommandText = @"SELECT DistributorId, CustomerId, CommissionAmount, Status FROM dbo.CommissionRecords WHERE OrderId = @Id";
                     read.Parameters.Add(SqlHelper.Param("@Id", orderId));
                     int distributorId = 0;
+                    int? customerId = null;
                     decimal amount = 0;
                     int status = -1;
                     using (SqlDataReader reader = read.ExecuteReader())
                     {
-                        if (reader.Read()) { distributorId = reader.GetInt32(0); amount = reader.GetDecimal(1); status = reader.GetInt32(2); }
+                        if (reader.Read())
+                        {
+                            distributorId = reader.GetInt32(0);
+                            if (!reader.IsDBNull(1)) customerId = reader.GetInt32(1);
+                            amount = reader.GetDecimal(2);
+                            status = reader.GetInt32(3);
+                        }
                     }
                     if (status >= 0 && status != (int)CommissionStatus.Void)
                     {
                         SqlCommand upd = conn.CreateCommand();
                         upd.Transaction = tran;
-                        upd.CommandText = @"UPDATE dbo.CommissionRecords SET Status = 2, Remark = @Reason WHERE OrderId = @Id";
+                        upd.CommandText = @"UPDATE dbo.CommissionRecords
+                                            SET Status = 2, AvailableOn = NULL, ConfirmedOn = NULL,
+                                                Remark = @Reason
+                                            WHERE OrderId = @Id";
                         upd.Parameters.Add(SqlHelper.Param("@Reason", reason));
                         upd.Parameters.Add(SqlHelper.Param("@Id", orderId));
                         upd.ExecuteNonQuery();
 
+                        // 仅当佣金已到账（待提现）时才扣回累计佣金；已结算（已打款）不扣，未生效从未入账无需扣
                         if (status == (int)CommissionStatus.Available)
                         {
                             SqlCommand deduct = conn.CreateCommand();
@@ -271,6 +282,101 @@ namespace TradeMall.DAL
                             deduct.Parameters.Add(SqlHelper.Param("@Amount", amount));
                             deduct.Parameters.Add(SqlHelper.Param("@Id", distributorId));
                             deduct.ExecuteNonQuery();
+
+                            if (customerId.HasValue)
+                            {
+                                SqlCommand deductRef = conn.CreateCommand();
+                                deductRef.Transaction = tran;
+                                deductRef.CommandText = @"UPDATE dbo.Referrals SET TotalCommission = TotalCommission - @Amount
+                                                          WHERE DistributorId = @DistributorId AND CustomerId = @CustomerId";
+                                deductRef.Parameters.Add(SqlHelper.Param("@Amount", amount));
+                                deductRef.Parameters.Add(SqlHelper.Param("@DistributorId", distributorId));
+                                deductRef.Parameters.Add(SqlHelper.Param("@CustomerId", customerId.Value));
+                                deductRef.ExecuteNonQuery();
+                            }
+                        }
+                    }
+                    tran.Commit();
+                }
+                catch
+                {
+                    tran.Rollback();
+                    throw;
+                }
+            }
+        }
+
+        /// <summary>
+        /// 佣金到账激活：订单已完成且到达预计到账时间（完成满 CommissionHoldDays 天）时，
+        /// 将「未生效」佣金激活为「待提现」，写入到账时间并计入分销商和推荐关系的累计佣金。
+        /// 事务 + 条件更新保证幂等；每次读取佣金/余额前惰性触发，无需计划任务。
+        /// </summary>
+        public void ActivateMatured()
+        {
+            int holdDays = new SettingDAL().GetInt("CommissionHoldDays", 10);
+            if (holdDays < 0) holdDays = 0;
+
+            using (SqlConnection conn = new SqlConnection(SqlHelper.ConnectionString))
+            {
+                conn.Open();
+                SqlTransaction tran = conn.BeginTransaction();
+                try
+                {
+                    // 快速路径：没有到期未生效佣金则直接返回
+                    SqlCommand exists = conn.CreateCommand();
+                    exists.Transaction = tran;
+                    exists.CommandText = @"SELECT TOP 1 cr.Id, cr.DistributorId, cr.CustomerId, cr.CommissionAmount, cr.OrderId
+                                           FROM dbo.CommissionRecords cr
+                                           JOIN dbo.Orders o ON o.Id = cr.OrderId
+                                           WHERE cr.Status = 0 AND o.Status = 4
+                                             AND cr.AvailableOn IS NOT NULL AND cr.AvailableOn <= GETDATE()";
+                    List<int> ids = new List<int>();
+                    List<int> distIds = new List<int>();
+                    List<int?> custIds = new List<int?>();
+                    List<decimal> amounts = new List<decimal>();
+                    using (SqlDataReader reader = exists.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            ids.Add(reader.GetInt32(0));
+                            distIds.Add(reader.GetInt32(1));
+                            custIds.Add(reader.IsDBNull(2) ? (int?)null : reader.GetInt32(2));
+                            amounts.Add(reader.GetDecimal(3));
+                        }
+                    }
+                    if (ids.Count == 0) { tran.Commit(); return; }
+
+                    string remark = "订单完成满 " + holdDays.ToString() + " 天，佣金已到账可提现";
+                    for (int i = 0; i < ids.Count; i++)
+                    {
+                        // 条件更新保证并发下只激活一次
+                        SqlCommand upd = conn.CreateCommand();
+                        upd.Transaction = tran;
+                        upd.CommandText = @"UPDATE dbo.CommissionRecords
+                                            SET Status = 1, ConfirmedOn = GETDATE(),
+                                                Remark = ISNULL(Remark, N'') + N'（' + @Remark + N'）'
+                                            WHERE Id = @Id AND Status = 0";
+                        upd.Parameters.Add(SqlHelper.Param("@Remark", remark));
+                        upd.Parameters.Add(SqlHelper.Param("@Id", ids[i]));
+                        if (upd.ExecuteNonQuery() != 1) continue;
+
+                        SqlCommand addDist = conn.CreateCommand();
+                        addDist.Transaction = tran;
+                        addDist.CommandText = @"UPDATE dbo.Distributors SET TotalCommission = TotalCommission + @Amount WHERE Id = @Id";
+                        addDist.Parameters.Add(SqlHelper.Param("@Amount", amounts[i]));
+                        addDist.Parameters.Add(SqlHelper.Param("@Id", distIds[i]));
+                        addDist.ExecuteNonQuery();
+
+                        if (custIds[i].HasValue)
+                        {
+                            SqlCommand addRef = conn.CreateCommand();
+                            addRef.Transaction = tran;
+                            addRef.CommandText = @"UPDATE dbo.Referrals SET TotalCommission = TotalCommission + @Amount
+                                                   WHERE DistributorId = @DistributorId AND CustomerId = @CustomerId";
+                            addRef.Parameters.Add(SqlHelper.Param("@Amount", amounts[i]));
+                            addRef.Parameters.Add(SqlHelper.Param("@DistributorId", distIds[i]));
+                            addRef.Parameters.Add(SqlHelper.Param("@CustomerId", custIds[i].Value));
+                            addRef.ExecuteNonQuery();
                         }
                     }
                     tran.Commit();
@@ -286,6 +392,7 @@ namespace TradeMall.DAL
         /// <summary>佣金统计：累计可用佣金、累计已结算佣金、佣金记录数（仪表盘用）</summary>
         public void GetStats(out decimal available, out decimal settled, out int count)
         {
+            ActivateMatured();
             object result = SqlHelper.ExecuteScalar(
                 "SELECT ISNULL(SUM(CommissionAmount), 0) FROM dbo.CommissionRecords WHERE Status = @Status",
                 SqlHelper.Param("@Status", (int)CommissionStatus.Available));

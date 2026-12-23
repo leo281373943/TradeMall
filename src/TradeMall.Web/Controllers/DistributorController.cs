@@ -46,6 +46,20 @@ namespace TradeMall.Web.Controllers
             return RedirectToAction("Index", "Home");
         }
 
+        /// <summary>分销商重点宣传页：佣金等级、收益示例、加盟流程与 FAQ</summary>
+        public ActionResult Program()
+        {
+            ViewData["Levels"] = _bll.GetLevels();
+            ViewData["MinWithdraw"] = _bll.GetMinWithdrawAmount();
+            ViewData["ReferralCookieDays"] = new SettingDAL().GetInt("ReferralCookieDays", 30);
+            ViewData["CommissionHoldDays"] = new SettingDAL().GetInt("CommissionHoldDays", 10);
+            SetSeo("Affiliate Program - Earn 5% to 10% Commission",
+                "Join the TradeMall affiliate program. Share your referral link and earn 5%-10% commission on every completed order, paid via PayPal or Western Union.",
+                "affiliate program,distributor,referral commission,earn commission", "/Distributor/Program");
+            SetBreadcrumb("Home", "Affiliate Program");
+            return View();
+        }
+
         public ActionResult Apply()
         {
             if (CurrentDistributor != null) return RedirectToAction("Index");
@@ -172,51 +186,84 @@ namespace TradeMall.Web.Controllers
             if (distributor == null) return RedirectToAction("Login");
             ViewData["Distributor"] = distributor;
             ViewData["Commissions"] = _commissionBll.GetByDistributor(distributor.Id);
+            ViewData["CommissionHoldDays"] = new SettingDAL().GetInt("CommissionHoldDays", 10);
             SetBreadcrumb("Home", "Distributor Center", "My Commissions");
             return View();
         }
 
+        private void FillWithdrawViewData(Distributor distributor)
+        {
+            ViewData["Distributor"] = distributor;
+            ViewData["Withdrawals"] = _withdrawalBll.GetByDistributor(distributor.Id);
+            ViewData["FixedAmount"] = _withdrawalBll.FixedAmount;
+            ViewData["MonthlyLimit"] = _withdrawalBll.MonthlyLimit;
+            ViewData["CurrentMonthCount"] = _withdrawalBll.CountInCurrentMonth(distributor.Id);
+            ViewData["HoldDays"] = new SettingDAL().GetInt("CommissionHoldDays", 10);
+        }
+
+        [HttpGet]
         public ActionResult Withdraw()
         {
             Distributor distributor = CurrentDistributor;
             if (distributor == null) return RedirectToAction("Login");
             WithdrawViewModel model = new WithdrawViewModel();
-            model.Available = distributor.AvailableCommission;
-            model.MinAmount = _bll.GetMinWithdrawAmount();
-            model.PaymentMethod = "WesternUnion";
-            ViewData["Distributor"] = distributor;
-            ViewData["Withdrawals"] = _withdrawalBll.GetByDistributor(distributor.Id);
+            model.Available = distributor.WithdrawableCommission;
+            model.Unavailable = distributor.UnavailableCommission;
+            model.MinAmount = _withdrawalBll.FixedAmount;
+            model.Amount = _withdrawalBll.FixedAmount;
+            model.PaymentMethod = "PayPal";
+            model.PaymentAccount = distributor.PayPalAccount;
+            FillWithdrawViewData(distributor);
             SetBreadcrumb("Home", "Distributor Center", "Withdraw");
             return View(model);
         }
 
         [HttpPost]
-        public ActionResult Withdraw(WithdrawViewModel model)
+        [ActionName("Withdraw")]
+        public ActionResult WithdrawSubmit(WithdrawViewModel model)
         {
             Distributor distributor = CurrentDistributor;
             if (distributor == null) return RedirectToAction("Login");
-            ViewData["Distributor"] = distributor;
-            ViewData["Withdrawals"] = _withdrawalBll.GetByDistributor(distributor.Id);
+            FillWithdrawViewData(distributor);
             if (!ModelState.IsValid)
             {
-                model.Available = distributor.AvailableCommission;
-                model.MinAmount = _bll.GetMinWithdrawAmount();
-                return View(model);
+                model.Available = distributor.WithdrawableCommission;
+                model.Unavailable = distributor.UnavailableCommission;
+                model.MinAmount = _withdrawalBll.FixedAmount;
+                return View("Withdraw", model);
             }
             try
             {
-                _withdrawalBll.Submit(distributor.Id, model.Amount, model.PaymentMethod,
-                    model.PaymentAccount, model.Remark);
+                _withdrawalBll.Submit(distributor.Id, model.Remark);
                 TempData["Message"] = "Withdrawal request submitted. Pending admin review.";
                 return RedirectToAction("Withdraw");
             }
             catch (Exception ex)
             {
                 ModelState.AddModelError("", ex.Message);
-                model.Available = distributor.AvailableCommission;
-                model.MinAmount = _bll.GetMinWithdrawAmount();
-                return View(model);
+                model.Available = distributor.WithdrawableCommission;
+                model.Unavailable = distributor.UnavailableCommission;
+                model.MinAmount = _withdrawalBll.FixedAmount;
+                return View("Withdraw", model);
             }
+        }
+
+        /// <summary>设置/修改收款 PayPal 账号</summary>
+        [HttpPost]
+        public ActionResult SetPayPalAccount(string paypalAccount)
+        {
+            Distributor distributor = CurrentDistributor;
+            if (distributor == null) return RedirectToAction("Login");
+            try
+            {
+                _withdrawalBll.SetPayPalAccount(distributor.Id, paypalAccount);
+                TempData["Message"] = "PayPal payout account saved.";
+            }
+            catch (Exception ex)
+            {
+                TempData["Error"] = ex.Message;
+            }
+            return RedirectToAction("Withdraw");
         }
     }
 }

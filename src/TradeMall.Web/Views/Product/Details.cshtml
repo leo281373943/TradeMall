@@ -45,6 +45,8 @@
     string embedUrl = GetEmbedUrl(product.VideoUrl, provider);
     bool hasVideo = !string.IsNullOrEmpty(product.VideoUrl);
     int moq = product.Moq > 0 ? product.Moq : 1;
+    string addToCartUrl = Url.Action("Add", "Cart");
+    string buyNowUrl = Url.Action("BuyNow", "Order");
     // 相册去重：主图始终在首位，附加图去掉与主图重复的项
     List<string> gallery = new List<string>();
     if (!string.IsNullOrEmpty(product.MainImage))
@@ -130,14 +132,20 @@
         @if (product.Stock > 0)
         {
             <p class="muted">Minimum order quantity (MOQ): <strong>@moq</strong> units</p>
-            using (Html.BeginForm("Add", "Cart", FormMethod.Post))
+            using (Html.BeginForm("BuyNow", "Order", FormMethod.Post))
             {
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="productId" value="@product.Id" />
                 <label for="quantity">Quantity</label>
                 <input type="number" id="quantity" name="quantity" value="@moq" min="@moq" max="@product.Stock" />
-                <input type="submit" class="btn primary" value="Add to Cart" />
+                <div class="buy-actions">
+                    <input type="submit" class="btn buy-now" value="Buy Now"
+                           formaction="@buyNowUrl" onclick="setBuyAction(this, '@buyNowUrl')" />
+                    <input type="submit" class="btn" value="Add to Cart"
+                           formaction="@addToCartUrl" onclick="setBuyAction(this, '@addToCartUrl')" />
+                </div>
             }
+            <p class="muted" style="margin-top:6px;">Buy Now goes straight to secure checkout (PayPal / Western Union).</p>
         }
         <p style="margin-top:12px;">
             @using (Html.BeginForm(wishlisted ? "Remove" : "Add", "Wishlist", FormMethod.Post, new { style = "display:inline;" }))
@@ -153,7 +161,7 @@
                 <button type="submit" class="btn btn-sm" title="Add to product comparison">⇄ Add to Compare</button>
             }
         </p>
-        <p class="payment-note">Payment: Western Union (MTCN). Worldwide shipping available. Bulk pricing &amp; OEM/ODM supported.</p>
+        <p class="payment-note">Payment: PayPal or Western Union (MTCN). Worldwide shipping available. Bulk pricing &amp; OEM/ODM supported.</p>
     </div>
 </div>
 
@@ -242,3 +250,10 @@
         }
     </div>
 }
+<script type="text/javascript">
+    function setBuyAction(btn, url) {
+        var form = btn.form;
+        if (form) form.action = url;
+        return true;
+    }
+</script>

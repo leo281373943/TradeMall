@@ -55,7 +55,7 @@ namespace TradeMall.BLL
         }
 
         /// <summary>
-        /// 订单成单后生成佣金（由支付核验或后台改状态触发）
+        /// 订单成单后生成「未生效」佣金（由支付核验或后台改状态触发）
         /// </summary>
         public decimal GenerateForOrder(int orderId)
         {
@@ -64,7 +64,26 @@ namespace TradeMall.BLL
         }
 
         /// <summary>
-        /// 订单取消/退款时作废佣金并扣回
+        /// 订单完成时为未生效佣金写入预计到账时间（完成时间 + 等待天数）
+        /// </summary>
+        public void MarkOrderCompleted(int orderId)
+        {
+            int holdDays = _settings.GetInt("CommissionHoldDays", 10);
+            if (holdDays < 0) holdDays = 0;
+            new OrderDAL().SetCommissionAvailableOn(orderId, holdDays);
+            ActivateMatured();
+        }
+
+        /// <summary>
+        /// 激活所有已达账期的佣金（完成满等待天数且订单仍为已完成）
+        /// </summary>
+        public void ActivateMatured()
+        {
+            _dal.ActivateMatured();
+        }
+
+        /// <summary>
+        /// 订单取消/未达完成状态时作废佣金并扣回已到账金额
         /// </summary>
         public void VoidForOrder(int orderId, string reason)
         {
@@ -100,6 +119,24 @@ namespace TradeMall.BLL
                 int s;
                 if (!int.TryParse(value, out s) || s < (int)OrderStatus.PaymentVerified || s > (int)OrderStatus.Completed)
                     throw new ArgumentException("计佣订单状态必须为已确认收款、已发货或已完成");
+            }
+            else if (key == "CommissionHoldDays")
+            {
+                int d;
+                if (!int.TryParse(value, out d) || d < 0 || d > 365)
+                    throw new ArgumentException("佣金到账等待天数必须为 0 到 365 之间的整数（默认 10 天）");
+            }
+            else if (key == "WithdrawAmountPerRequest" || key == "MinWithdrawAmount")
+            {
+                decimal d;
+                if (!decimal.TryParse(value, out d) || d <= 0)
+                    throw new ArgumentException("每次提现金额必须大于 0（默认 100 美元）");
+            }
+            else if (key == "WithdrawMonthlyLimit")
+            {
+                int d;
+                if (!int.TryParse(value, out d) || d < 1 || d > 12)
+                    throw new ArgumentException("每月提现次数必须为 1 到 12 之间的整数（默认 1）");
             }
             _settings.SetValue(key, value, description);
         }

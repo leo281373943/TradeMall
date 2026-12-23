@@ -161,6 +161,7 @@
     <Content Include="Views\Admin\MemberLevels.cshtml" />
     <Content Include="Views\Admin\MemberPoints.cshtml" />
     <Content Include="Views\Admin\Orders.cshtml" />
+    <Content Include="Views\Admin\PaymentSettings.cshtml" />
     <Content Include="Views\Admin\Payments.cshtml" />
     <Content Include="Views\Admin\Products.cshtml" />
     <Content Include="Views\Admin\Reviews.cshtml" />
@@ -179,6 +180,7 @@
     <Content Include="Views\Distributor\Commissions.cshtml" />
     <Content Include="Views\Distributor\Index.cshtml" />
     <Content Include="Views\Distributor\Login.cshtml" />
+    <Content Include="Views\Distributor\Program.cshtml" />
     <Content Include="Views\Distributor\Withdraw.cshtml" />
     <Content Include="Views\Home\About.cshtml" />
     <Content Include="Views\Home\Contact.cshtml" />
@@ -192,6 +194,9 @@
     <Content Include="Views\Member\Redeem.cshtml" />
     <Content Include="Views\Order\Checkout.cshtml" />
     <Content Include="Views\Order\Payment.cshtml" />
+    <Content Include="Views\Order\PayPal.cshtml" />
+    <Content Include="Views\Order\PayPalReturn.cshtml" />
+    <Content Include="Views\Order\PayPalCancel.cshtml" />
     <Content Include="Views\Order\Success.cshtml" />
     <Content Include="Views\Order\Track.cshtml" />
     <Content Include="Views\Product\Details.cshtml" />

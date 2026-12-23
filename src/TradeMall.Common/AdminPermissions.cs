@@ -25,6 +25,7 @@ namespace TradeMall.Common
             { "changepassword", "修改密码" },
             { "orders", "订单管理" },
             { "payments", "西联汇款核验" },
+            { "paymentsettings", "支付设置" },
             { "reviews", "评价审核" },
             { "inquiries", "询价留言" },
             { "subscribers", "邮件订阅" },
@@ -45,7 +46,7 @@ namespace TradeMall.Common
         private static readonly Dictionary<string, string> GroupCodes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             { "总览与系统", "dashboard,auditlogs,admins,changepassword" },
-            { "订单与服务", "orders,payments,reviews,inquiries,subscribers" },
+            { "订单与服务", "orders,payments,paymentsettings,reviews,inquiries,subscribers" },
             { "商品与营销", "products,categories,coupons,banners,media,currencies" },
             { "会员管理", "members,memberlevels" },
             { "分销管理", "distributors,commissionrules,commissions,withdrawals" }
@@ -55,8 +56,9 @@ namespace TradeMall.Common
         private static readonly Dictionary<string, string> ActionMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             { "Index", "dashboard" },
-            { "Orders", "orders" }, { "Ship", "orders" }, { "Complete", "orders" }, { "CancelOrder", "orders" },
+            { "Orders", "orders" }, { "Ship", "orders" }, { "Complete", "orders" }, { "CancelOrder", "orders" }, { "ExportOrders", "orders" },
             { "Payments", "payments" }, { "VerifyPayment", "payments" },
+            { "PaymentSettings", "paymentsettings" },
             { "Reviews", "reviews" }, { "ReviewStatus", "reviews" }, { "DeleteReview", "reviews" },
             { "Inquiries", "inquiries" }, { "InquiryStatus", "inquiries" }, { "DeleteInquiry", "inquiries" },
             { "Subscribers", "subscribers" },
@@ -73,7 +75,7 @@ namespace TradeMall.Common
             { "CommissionRules", "commissionrules" }, { "EditRule", "commissionrules" },
             { "DeleteRule", "commissionrules" }, { "UpdateSetting", "commissionrules" },
             { "Commissions", "commissions" }, { "VoidCommission", "commissions" },
-            { "Withdrawals", "withdrawals" }, { "ReviewWithdrawal", "withdrawals" },
+            { "Withdrawals", "withdrawals" }, { "ReviewWithdrawal", "withdrawals" }, { "MarkWithdrawalPaid", "withdrawals" },
             { "AuditLogs", "auditlogs" },
             { "ChangePassword", "changepassword" },
             { "Admins", "admins" }, { "EditAdmin", "admins" }, { "SaveAdmin", "admins" },

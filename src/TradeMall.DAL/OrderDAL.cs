@@ -14,7 +14,7 @@ namespace TradeMall.DAL
         private const string OrderColumns = @"Id, OrderNo, CustomerName, Email, Phone, Country, Address,
                                              TotalAmount, SubtotalAmount, DiscountAmount, ShippingFee, ShippingMethod, CouponCode,
                                              CustomerId, ReferrerDistributorId, CommissionRate, CommissionGenerated,
-                                             Status, PaymentMethod, Mtcn, SenderName, Notes, CreatedOn, UpdatedOn";
+                                             Status, PaymentMethod, Mtcn, SenderName, Notes, CreatedOn, UpdatedOn, CompletedOn";
 
         /// <summary>
         /// 创建订单（主表 + 明细在同一事务内）
@@ -135,20 +135,75 @@ namespace TradeMall.DAL
         /// </summary>
         public List<Order> GetPaged(int pageIndex, int pageSize, out int totalCount)
         {
-            totalCount = Convert.ToInt32(SqlHelper.ExecuteScalar("SELECT COUNT(*) FROM dbo.Orders"));
+            return GetPaged(pageIndex, pageSize, out totalCount, -1, "");
+        }
+
+        /// <summary>后台订单分页：支持状态筛选与订单号/客户/邮箱/汇款单号关键词搜索</summary>
+        public List<Order> GetPaged(int pageIndex, int pageSize, out int totalCount, int status, string keyword)
+        {
+            System.Text.StringBuilder countSql = new System.Text.StringBuilder("SELECT COUNT(*) FROM dbo.Orders WHERE 1=1");
+            System.Collections.Generic.List<System.Data.SqlClient.SqlParameter> countParams =
+                new System.Collections.Generic.List<System.Data.SqlClient.SqlParameter>();
+            AppendOrderFilter(countSql, null, countParams, status, keyword);
+            totalCount = Convert.ToInt32(SqlHelper.ExecuteScalar(countSql.ToString(), countParams.ToArray()));
+
+            System.Text.StringBuilder listSql = new System.Text.StringBuilder();
+            listSql.Append(@"SELECT * FROM (SELECT ").Append(OrderColumns)
+                   .Append(@", ROW_NUMBER() OVER (ORDER BY CreatedOn DESC) AS RowNum FROM dbo.Orders WHERE 1=1");
+            System.Collections.Generic.List<System.Data.SqlClient.SqlParameter> listParams =
+                new System.Collections.Generic.List<System.Data.SqlClient.SqlParameter>();
+            AppendOrderFilter(null, listSql, listParams, status, keyword);
+
             int start = (pageIndex - 1) * pageSize + 1;
             int end = pageIndex * pageSize;
-            string sql = @"SELECT * FROM (
-                              SELECT " + OrderColumns + @", ROW_NUMBER() OVER (ORDER BY CreatedOn DESC) AS RowNum
-                              FROM dbo.Orders
-                           ) AS Paged WHERE RowNum BETWEEN @Start AND @End ORDER BY RowNum";
+            listSql.Append(") AS Paged WHERE RowNum BETWEEN @Start AND @End ORDER BY RowNum");
+            listParams.Add(SqlHelper.Param("@Start", start));
+            listParams.Add(SqlHelper.Param("@End", end));
             List<Order> list = new List<Order>();
-            using (SqlDataReader reader = SqlHelper.ExecuteReader(sql,
-                SqlHelper.Param("@Start", start), SqlHelper.Param("@End", end)))
+            using (SqlDataReader reader = SqlHelper.ExecuteReader(listSql.ToString(), listParams.ToArray()))
             {
                 while (reader.Read()) list.Add(SqlHelper.ToEntity<Order>(reader));
             }
             return list;
+        }
+
+        /// <summary>导出对账用：按同一筛选条件取全部订单</summary>
+        public List<Order> GetForExport(int status, string keyword)
+        {
+            System.Text.StringBuilder sql = new System.Text.StringBuilder();
+            sql.Append("SELECT ").Append(OrderColumns).Append(" FROM dbo.Orders WHERE 1=1");
+            System.Collections.Generic.List<System.Data.SqlClient.SqlParameter> ps =
+                new System.Collections.Generic.List<System.Data.SqlClient.SqlParameter>();
+            AppendOrderFilter(null, sql, ps, status, keyword);
+            sql.Append(" ORDER BY CreatedOn DESC");
+            List<Order> list = new List<Order>();
+            using (SqlDataReader reader = SqlHelper.ExecuteReader(sql.ToString(), ps.ToArray()))
+            {
+                while (reader.Read()) list.Add(SqlHelper.ToEntity<Order>(reader));
+            }
+            return list;
+        }
+
+        private static void AppendOrderFilter(System.Text.StringBuilder countSql, System.Text.StringBuilder listSql,
+            System.Collections.Generic.List<System.Data.SqlClient.SqlParameter> ps, int status, string keyword)
+        {
+            if (status >= 0 && status <= 5)
+            {
+                string frag = " AND Status = @Status";
+                if (countSql != null) countSql.Append(frag);
+                if (listSql != null) listSql.Append(frag);
+                ps.Add(SqlHelper.Param("@Status", status));
+            }
+            keyword = (keyword ?? "").Trim();
+            if (keyword.Length > 0)
+            {
+                if (keyword.Length > 100) keyword = keyword.Substring(0, 100);
+                string frag = @" AND (OrderNo LIKE @Kw OR CustomerName LIKE @Kw OR Email LIKE @Kw
+                                    OR ISNULL(Mtcn, '') LIKE @Kw OR ISNULL(SenderName, '') LIKE @Kw)";
+                if (countSql != null) countSql.Append(frag);
+                if (listSql != null) listSql.Append(frag);
+                ps.Add(SqlHelper.Param("@Kw", "%" + keyword.Replace("[", "[[").Replace("]", "]]") + "%"));
+            }
         }
 
         /// <summary>按客户 Id 查询其全部订单（个人中心用）</summary>
@@ -211,11 +266,26 @@ namespace TradeMall.DAL
         /// <summary>条件更新订单状态：仅当当前状态等于预期状态时生效，防止并发与越级流转</summary>
         public bool UpdateStatusIfCurrent(int orderId, int expectedStatus, int newStatus)
         {
+            // 进入"已完成"时记录完成时间，作为佣金到账等待期（默认 10 天）的起点
+            string sql = newStatus == (int)OrderStatus.Completed
+                ? "UPDATE dbo.Orders SET Status = @NewStatus, UpdatedOn = GETDATE(), CompletedOn = GETDATE() WHERE Id = @Id AND Status = @Expected"
+                : "UPDATE dbo.Orders SET Status = @NewStatus, UpdatedOn = GETDATE() WHERE Id = @Id AND Status = @Expected";
             return SqlHelper.ExecuteNonQuery(
-                "UPDATE dbo.Orders SET Status = @NewStatus, UpdatedOn = GETDATE() WHERE Id = @Id AND Status = @Expected",
+                sql,
                 SqlHelper.Param("@Id", orderId),
                 SqlHelper.Param("@Expected", expectedStatus),
                 SqlHelper.Param("@NewStatus", newStatus)) > 0;
+        }
+
+        /// <summary>订单进入已完成时，为该订单尚未到账的佣金写入预计到账时间 = 完成时间 + 等待天数</summary>
+        public void SetCommissionAvailableOn(int orderId, int holdDays)
+        {
+            SqlHelper.ExecuteNonQuery(
+                @"UPDATE cr SET AvailableOn = DATEADD(DAY, @HoldDays, o.CompletedOn)
+                  FROM dbo.CommissionRecords cr JOIN dbo.Orders o ON o.Id = cr.OrderId
+                  WHERE cr.OrderId = @OrderId AND cr.Status = 0 AND o.Status = 4 AND o.CompletedOn IS NOT NULL",
+                SqlHelper.Param("@OrderId", orderId),
+                SqlHelper.Param("@HoldDays", holdDays));
         }
 
         /// <summary>

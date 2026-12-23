@@ -11,19 +11,28 @@ namespace TradeMall.DAL
     /// </summary>
     public class DistributorDAL
     {
+        /// <summary>读取分销商余额前先激活已满到账期的佣金，保证可用金额实时准确</summary>
+        private static void ActivateCommissions()
+        {
+            new CommissionDAL().ActivateMatured();
+        }
+
         public Distributor GetById(int id)
         {
+            ActivateCommissions();
             return GetOne("SELECT * FROM dbo.Distributors WHERE Id = @Id", SqlHelper.Param("@Id", id));
         }
 
         public Distributor GetByCode(string code)
         {
+            ActivateCommissions();
             return GetOne("SELECT * FROM dbo.Distributors WHERE Code = @Code AND Status = 1",
                 SqlHelper.Param("@Code", code));
         }
 
         public Distributor GetByCustomerId(int customerId)
         {
+            ActivateCommissions();
             return GetOne("SELECT * FROM dbo.Distributors WHERE CustomerId = @CustomerId",
                 SqlHelper.Param("@CustomerId", customerId));
         }
@@ -39,8 +48,22 @@ namespace TradeMall.DAL
             {
                 distributor.Customer = new CustomerDAL().GetById(distributor.CustomerId);
                 distributor.LevelName = GetLevelName(distributor.LevelId);
+                FillBalances(distributor);
             }
             return distributor;
+        }
+
+        /// <summary>填充在途提现占用与未可用佣金，供计算可提现金额</summary>
+        private static void FillBalances(Distributor distributor)
+        {
+            distributor.LockedWithdrawal = Convert.ToDecimal(SqlHelper.ExecuteScalar(
+                @"SELECT ISNULL(SUM(Amount), 0) FROM dbo.WithdrawalRequests
+                  WHERE DistributorId = @Id AND Status IN (0, 3)",
+                SqlHelper.Param("@Id", distributor.Id)));
+            distributor.UnavailableCommission = Convert.ToDecimal(SqlHelper.ExecuteScalar(
+                @"SELECT ISNULL(SUM(CommissionAmount), 0) FROM dbo.CommissionRecords
+                  WHERE DistributorId = @Id AND Status = 0",
+                SqlHelper.Param("@Id", distributor.Id)));
         }
 
         private string GetLevelName(int levelId)
@@ -63,6 +86,7 @@ namespace TradeMall.DAL
 
         public List<Distributor> GetPaged(int pageIndex, int pageSize, out int totalCount, int statusFilter)
         {
+            ActivateCommissions();
             string where = statusFilter >= 0 ? "WHERE d.Status = @Status" : string.Empty;
             totalCount = Convert.ToInt32(SqlHelper.ExecuteScalar(
                 "SELECT COUNT(*) FROM dbo.Distributors d " + where,
@@ -88,6 +112,7 @@ namespace TradeMall.DAL
                     Distributor item = SqlHelper.ToEntity<Distributor>(reader);
                     item.Customer = new CustomerDAL().GetById(item.CustomerId);
                     item.LevelName = GetLevelName(item.LevelId);
+                    FillBalances(item);
                     list.Add(item);
                 }
             }
@@ -134,6 +159,13 @@ namespace TradeMall.DAL
         {
             SqlHelper.ExecuteNonQuery("UPDATE dbo.Distributors SET Status = @Status WHERE Id = @Id",
                 SqlHelper.Param("@Id", distributorId), SqlHelper.Param("@Status", status));
+        }
+
+        /// <summary>设置分销商收款 PayPal 账号</summary>
+        public void SetPayPalAccount(int distributorId, string paypalAccount)
+        {
+            SqlHelper.ExecuteNonQuery("UPDATE dbo.Distributors SET PayPalAccount = @Account WHERE Id = @Id",
+                SqlHelper.Param("@Id", distributorId), SqlHelper.Param("@Account", paypalAccount));
         }
 
         /// <summary>

@@ -29,6 +29,7 @@ namespace TradeMall.DAL
 
         public List<Referral> GetByDistributor(int distributorId)
         {
+            new CommissionDAL().ActivateMatured();
             string sql = @"SELECT r.*, c.Name AS CustomerName FROM dbo.Referrals r
                            JOIN dbo.Customers c ON c.Id = r.CustomerId
                            WHERE r.DistributorId = @DistributorId ORDER BY r.CreatedOn DESC";
